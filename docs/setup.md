@@ -29,8 +29,8 @@ mise run register --guild=サーバーID
 ## 3. CloudflareとD1を用意する
 
 ```sh
-mise run cloudflare:login
-mise run db:create
+pnpm exec wrangler login
+pnpm exec wrangler d1 create discord-emoji-maker
 ```
 
 表示された`database_id`を`wrangler.jsonc`のD1設定へ追加します。新しいCloudflareアカウントへ配置する場合は、既存のIDを新しいDBのIDに置き換えてください。
@@ -38,10 +38,11 @@ mise run db:create
 Cloudflareダッシュボードで`discord-emoji-maker`という名前のWorkerを作成します。最初はHello Worldで構いません。
 
 ```sh
-mise run secrets:import
+pnpm exec wrangler secret bulk .dev.vars
+pnpm exec wrangler secret list --format json
 ```
 
-このtaskは3項目をWorkers Secretsへ登録し、登録された名前を確認してから`.dev.vars`を削除します。アップロードまたは確認に失敗した場合は削除しません。Runtime Secretsなので、Build variablesへの登録は不要です。
+登録と一覧取得が成功し、3項目の名前がそろっていることを確認してから`rm .dev.vars`で削除します。失敗した場合はファイルを残します。Runtime Secretsなので、Build variablesへの登録は不要です。
 
 ## 4. Workerを配置し、DiscordのEndpointを設定する
 

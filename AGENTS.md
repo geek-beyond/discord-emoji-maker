@@ -3,7 +3,8 @@
 - Cloudflare Workers上のGo WASMでDiscord絵文字Botを実装する。画像アップロード、ステッカー、アニメーション、Activitiesは対象外。
 - Goはルートの単一`go.mod`で管理し、`cmd/`と`internal/`に配置する。用途ごとにGoモジュールを分けず、依存関係に応じてビルドする。
 - ベンチマーク用の実装・設定・ログ・記録は一切追加しない。
-- 開発・検査・ビルド・配置・Git hooksの処理は`mise.toml`のtasksに集約する。`scripts/`やpackage.jsonのscriptsへ分散させない。
+- アプリケーションは`syumai/workers-go`を使ってGoで実装する。手書きのTypeScriptやWASM接続コードを追加せず、Workers接続用JavaScriptはビルド時の生成物とする。
+- 開発・検査・ビルド・Git hooksはmise tasksで統括し、Nodeのツール呼び出しはpackage.json scriptsへ委譲する。`scripts/`は作らず、初回だけのCloudflare操作をtaskへ増やさない。
 - ツールと依存は公開から7日以上経過した安定版のうち、利用可能な最新を優先する。pnpmの`minimumReleaseAge`は10080分とし、脆弱性も確認する。
 - oxlintとoxfmtを使用する。Git hooksからCIと同じ検査を実行できるようにする。
 - `.gitignore`のテンプレート生成には`gh ignore`を使う。

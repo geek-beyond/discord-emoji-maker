@@ -3,18 +3,13 @@ package renderer
 import (
 	"bytes"
 	"image/png"
-	"os"
 	"testing"
 
 	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
 )
 
 func TestRender(t *testing.T) {
-	data, err := os.ReadFile("../../assets/NotoSansJP-Bold.otf")
-	if err != nil {
-		t.Fatal(err)
-	}
-	r, err := New(data)
+	r, err := New(fontData)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1,0 +1,8 @@
+# HTTP・永続化・Discord API
+
+- HTTP処理、D1への保存、Discord REST呼び出しはGoで実装する。Workers固有の接続は`cmd/worker`でworkers-goのAPIへ渡す。
+- 非同期処理は`cloudflare.WaitUntil`へ渡し、リクエスト終了後も完了まで保持する。
+- D1のrevisionとstateによる条件付き更新で、別インスタンスからの重複操作も防ぐ。
+- Discord登録の結果が不明な場合は再登録できない状態を保つ。登録成功後の保存・表示失敗で再試行可能に戻さない。
+- 署名は元のリクエスト本文で検証し、本文サイズ、Application ID、権限、所有者、サーバー、期限を確認する。
+- 秘密情報、Webhook URL、入力本文、HTTPクライアントのエラー文字列をログへ残さない。

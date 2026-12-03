@@ -2,10 +2,19 @@
   "name": "discord-emoji-maker",
   "private": true,
   "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "lint": "oxlint --deny-warnings",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
+    "build": "wrangler deploy --dry-run --outdir build/bundle",
+    "test": "node --test tests/*.test.mjs",
+    "audit": "pnpm audit",
+    "deploy": "wrangler d1 migrations apply DB --remote && wrangler deploy"
+  },
   "devDependencies": {
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
-    "typescript": "7.0.2",
     "wrangler": "4.168.0"
   },
   "optionalDependencies": {

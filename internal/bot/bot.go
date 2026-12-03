@@ -22,6 +22,8 @@ type Component struct {
 	Component  *Component  `json:"component"`
 }
 type Interaction struct {
+	ApplicationID  string `json:"application_id"`
+	Token          string `json:"token"`
 	ID             string `json:"id"`
 	Type           int    `json:"type"`
 	GuildID        string `json:"guild_id"`

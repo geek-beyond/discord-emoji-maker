@@ -16,7 +16,7 @@ test("signed Discord interactions render, edit, and register only once in the Wo
   const directory = resolve("build/bundle");
   const modules = readdirSync(directory)
     .sort((a, b) => (a === "worker.js" ? -1 : b === "worker.js" ? 1 : 0))
-    .filter((file) => /\.(js|wasm|otf)$/.test(file))
+    .filter((file) => /\.(m?js|wasm|otf)$/.test(file))
     .map((file) => ({
       type: file.endsWith(".wasm") ? "CompiledWasm" : file.endsWith(".otf") ? "Data" : "ESModule",
       path: resolve(directory, file),
@@ -95,12 +95,15 @@ test("signed Discord interactions render, edit, and register only once in the Wo
     assert.equal(created.result.type, 5);
     const sid = created.payload.id;
     async function settled(state) {
-      for (let n = 0; n < 100; n++) {
+      for (let n = 0; n < 750; n++) {
         const row = await db.prepare("SELECT * FROM sessions WHERE id = ?").bind(sid).first();
         if (row?.state === state) return row;
         await new Promise((resolve) => setTimeout(resolve, 20));
       }
-      assert.fail(`session did not reach ${state}`);
+      const row = await db.prepare("SELECT state FROM sessions WHERE id = ?").bind(sid).first();
+      assert.fail(
+        `session did not reach ${state}: ${JSON.stringify({ row, paths: calls.map((c) => c.path) })}`,
+      );
     }
     let row = await settled("ready");
     assert.ok(row.png);
@@ -115,8 +118,11 @@ test("signed Discord interactions render, edit, and register only once in the Wo
       { member: { user: { id: "other" }, permissions: "8796093022208" } },
     );
     assert.equal(denied.result.type, 4);
-    const updated = await send(3, { custom_id: `color:${sid}:0`, values: ["#ef4444"] });
-    assert.equal(updated.result.type, 6);
+    const updates = await Promise.all([
+      send(3, { custom_id: `color:${sid}:0`, values: ["#ef4444"] }),
+      send(3, { custom_id: `color:${sid}:0`, values: ["#ef4444"] }),
+    ]);
+    assert.deepEqual(updates.map(({ result }) => result.type).sort(), [4, 6]);
     row = await settled("ready");
     assert.equal(row.revision, 1);
     assert.notEqual(row.png, image.toString("base64"));
@@ -128,6 +134,12 @@ test("signed Discord interactions render, edit, and register only once in the Wo
     const duplicate = await send(3, { custom_id: `register:${sid}:1` });
     assert.equal(duplicate.result.type, 4);
     assert.equal(calls.filter((c) => c.path.endsWith("/emojis")).length, 1);
+    const preview = calls.find((c) => typeof c.body.get === "function");
+    assert.ok(preview, "preview must reach Discord");
+    assert.equal(preview.body.get("files[0]").type, "image/png");
+    const previewData = JSON.parse(preview.body.get("payload_json"));
+    assert.deepEqual(previewData.allowed_mentions.parse, []);
+    assert.equal(previewData.attachments[0].filename, "emoji.png");
     const createCall = calls.find((c) => c.path.endsWith("/emojis"));
     assert.ok(createCall.body.image.startsWith("data:image/png;base64,"));
   } finally {

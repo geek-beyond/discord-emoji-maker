@@ -3,70 +3,51 @@
 package main
 
 import (
-	"encoding/json"
-	"syscall/js"
+	"database/sql"
+	"log"
+	"net/http"
+	"time"
 
+	"github.com/geek-beyond/discord-emoji-maker/internal/app"
 	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
 	"github.com/geek-beyond/discord-emoji-maker/internal/renderer"
+	"github.com/syumai/workers-go"
+	"github.com/syumai/workers-go/cloudflare"
+	"github.com/syumai/workers-go/cloudflare/cron"
+	"github.com/syumai/workers-go/cloudflare/d1"
+	"github.com/syumai/workers-go/cloudflare/fetch"
 )
 
-var engine *renderer.Renderer
-var callbacks []js.Func
-
-func encode(value any) string { data, _ := json.Marshal(value); return string(data) }
 func main() {
-	functions := map[string]func(js.Value, []js.Value) any{
-		"emojiVerify": func(_ js.Value, a []js.Value) any {
-			return bot.Verify([]byte(a[0].String()), a[1].String(), a[2].String(), a[3].String(), int64(a[4].Float()))
-		},
-		"emojiHandle": func(_ js.Value, a []js.Value) any {
-			interaction, err := bot.DecodeInteraction(a[0].String())
-			if err != nil {
-				return encode(map[string]any{"error": "invalid interaction"})
-			}
-			var session *bot.Session
-			if a[1].String() != "" {
-				session = &bot.Session{}
-				if err := json.Unmarshal([]byte(a[1].String()), session); err != nil {
-					return encode(map[string]any{"error": "invalid session"})
-				}
-			}
-			return encode(bot.Handle(interaction, session, int64(a[2].Float())))
-		},
-		"emojiView": func(_ js.Value, a []js.Value) any {
-			var session bot.Session
-			if err := json.Unmarshal([]byte(a[0].String()), &session); err != nil {
-				return "{}"
-			}
-			return encode(bot.View(session))
-		},
-		"emojiRender": func(_ js.Value, a []js.Value) any {
-			var session bot.Session
-			if err := json.Unmarshal([]byte(a[0].String()), &session); err != nil {
-				return "入力を読み込めません。"
-			}
-			if engine == nil {
-				data := make([]byte, a[1].Length())
-				js.CopyBytesToGo(data, a[1])
-				var err error
-				engine, err = renderer.New(data)
-				if err != nil {
-					return "フォントを読み込めません。"
-				}
-			}
-			png, err := engine.Render(session)
-			if err != nil {
-				return err.Error()
-			}
-			out := js.Global().Get("Uint8Array").New(len(png))
-			js.CopyBytesToJS(out, png)
-			return out
-		},
+	log.SetFlags(0)
+	connector, err := d1.OpenConnector("DB")
+	if err != nil {
+		log.Fatal("D1 binding unavailable")
 	}
-	for name, fn := range functions {
-		cb := js.FuncOf(fn)
-		callbacks = append(callbacks, cb)
-		js.Global().Set(name, cb)
+	store := app.SQLStore{DB: sql.OpenDB(connector)}
+	client := fetch.NewClient().HTTPClient(fetch.RedirectModeManual)
+	client.Timeout = 12 * time.Second
+	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	// Parse the font only for requests that actually render an image.
+	var engine *renderer.Renderer
+	render := func(s bot.Session) ([]byte, error) {
+		if engine == nil {
+			engine, err = renderer.Default()
+			if err != nil {
+				return nil, err
+			}
+		}
+		return engine.Render(s)
 	}
+	cron.ScheduleTaskNonBlock(store.Purge)
+	workers.ServeNonBlock(&app.Handler{
+		ApplicationID: cloudflare.Getenv("DISCORD_APPLICATION_ID"),
+		PublicKey:     cloudflare.Getenv("DISCORD_PUBLIC_KEY"),
+		Store:         store,
+		Discord:       app.Discord{Client: client, BaseURL: "https://discord.com/api/v10", BotToken: cloudflare.Getenv("DISCORD_BOT_TOKEN")},
+		Render:        render, Background: cloudflare.WaitUntil,
+	})
+	workers.Ready()
+	// Keep Go alive after the HTTP body closes so waitUntil tasks can finish.
 	select {}
 }
