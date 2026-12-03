@@ -1,0 +1,28 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions: {}
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v5.3.0 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+        with:
+          version: 2026.11.14
+          minimum_release_age: 7d
+          cache: false
+          install: true
+      - uses: github/gh-actions-lock@verify/v0.5.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check:all

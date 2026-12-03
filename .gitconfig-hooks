@@ -1,0 +1,6 @@
+[hook "quality"]
+ event = pre-commit
+ command = pnpm check
+[hook "verify"]
+ event = pre-push
+ command = pnpm check:all

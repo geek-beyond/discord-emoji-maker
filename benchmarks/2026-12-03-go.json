@@ -1,0 +1,386 @@
+[
+  {
+    "version": "f825618d-7cd3-4a7d-be56-47c73e9d34b4",
+    "compiler": "go1.27.3",
+    "query": "case=0&sample=1&compiler=go",
+    "cpuMs": 68,
+    "wallMs": 69,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 0,
+        "cold": true,
+        "bytes": 4723
+      }
+    ]
+  },
+  {
+    "version": "f825618d-7cd3-4a7d-be56-47c73e9d34b4",
+    "compiler": "go1.27.3",
+    "query": "case=1&sample=1&compiler=go",
+    "cpuMs": 78,
+    "wallMs": 79,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 1,
+        "cold": true,
+        "bytes": 4387
+      }
+    ]
+  },
+  {
+    "version": "f825618d-7cd3-4a7d-be56-47c73e9d34b4",
+    "compiler": "go1.27.3",
+    "query": "case=2&sample=1&compiler=go",
+    "cpuMs": 81,
+    "wallMs": 82,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 2,
+        "cold": true,
+        "bytes": 10437
+      }
+    ]
+  },
+  {
+    "version": "f825618d-7cd3-4a7d-be56-47c73e9d34b4",
+    "compiler": "go1.27.3",
+    "query": "case=0&sample=2&compiler=go",
+    "cpuMs": 10,
+    "wallMs": 11,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 0,
+        "cold": false,
+        "bytes": 4723
+      }
+    ]
+  },
+  {
+    "version": "f825618d-7cd3-4a7d-be56-47c73e9d34b4",
+    "compiler": "go1.27.3",
+    "query": "case=1&sample=2&compiler=go",
+    "cpuMs": 9,
+    "wallMs": 9,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 1,
+        "cold": false,
+        "bytes": 4387
+      }
+    ]
+  },
+  {
+    "version": "f825618d-7cd3-4a7d-be56-47c73e9d34b4",
+    "compiler": "go1.27.3",
+    "query": "case=2&sample=2&compiler=go",
+    "cpuMs": 79,
+    "wallMs": 81,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 2,
+        "cold": true,
+        "bytes": 10437
+      }
+    ]
+  },
+  {
+    "version": "f825618d-7cd3-4a7d-be56-47c73e9d34b4",
+    "compiler": "go1.27.3",
+    "query": "case=0&sample=3&compiler=go",
+    "cpuMs": 9,
+    "wallMs": 9,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 0,
+        "cold": false,
+        "bytes": 4723
+      }
+    ]
+  },
+  {
+    "version": "f825618d-7cd3-4a7d-be56-47c73e9d34b4",
+    "compiler": "go1.27.3",
+    "query": "case=1&sample=3&compiler=go",
+    "cpuMs": 80,
+    "wallMs": 84,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 1,
+        "cold": true,
+        "bytes": 4387
+      }
+    ]
+  },
+  {
+    "version": "f825618d-7cd3-4a7d-be56-47c73e9d34b4",
+    "compiler": "go1.27.3",
+    "query": "case=2&sample=3&compiler=go",
+    "cpuMs": 13,
+    "wallMs": 13,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 2,
+        "cold": false,
+        "bytes": 10437
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=0&sample=1&compiler=tinygo",
+    "cpuMs": 50,
+    "wallMs": 51,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 0,
+        "cold": true,
+        "bytes": 4723
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=1&sample=1&compiler=tinygo",
+    "cpuMs": 72,
+    "wallMs": 73,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 1,
+        "cold": true,
+        "bytes": 4387
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=2&sample=1&compiler=tinygo",
+    "cpuMs": 101,
+    "wallMs": 114,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 2,
+        "cold": true,
+        "bytes": 10437
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=0&sample=2&compiler=tinygo",
+    "cpuMs": 55,
+    "wallMs": 56,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 0,
+        "cold": true,
+        "bytes": 4723
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=1&sample=2&compiler=tinygo",
+    "cpuMs": 64,
+    "wallMs": 65,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 1,
+        "cold": true,
+        "bytes": 4387
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=2&sample=2&compiler=tinygo",
+    "cpuMs": 73,
+    "wallMs": 74,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 2,
+        "cold": true,
+        "bytes": 10437
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=0&sample=3&compiler=tinygo",
+    "cpuMs": 192,
+    "wallMs": 200,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 0,
+        "cold": true,
+        "bytes": 4723
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=1&sample=3&compiler=tinygo",
+    "cpuMs": 65,
+    "wallMs": 66,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 1,
+        "cold": true,
+        "bytes": 4387
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=2&sample=3&compiler=tinygo",
+    "cpuMs": 18,
+    "wallMs": 18,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 2,
+        "cold": false,
+        "bytes": 10437
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=0&sample=4&compiler=tinygo",
+    "cpuMs": 71,
+    "wallMs": 73,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 0,
+        "cold": true,
+        "bytes": 4723
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=1&sample=4&compiler=tinygo",
+    "cpuMs": 13,
+    "wallMs": 17,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 1,
+        "cold": false,
+        "bytes": 4387
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=2&sample=4&compiler=tinygo",
+    "cpuMs": 103,
+    "wallMs": 104,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 2,
+        "cold": true,
+        "bytes": 10437
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=0&sample=5&compiler=tinygo",
+    "cpuMs": 10,
+    "wallMs": 11,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 0,
+        "cold": false,
+        "bytes": 4723
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=1&sample=5&compiler=tinygo",
+    "cpuMs": 11,
+    "wallMs": 11,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 1,
+        "cold": false,
+        "bytes": 4387
+      }
+    ]
+  },
+  {
+    "version": "0cabf64e-516a-4766-a244-55f544627677",
+    "compiler": "tinygo0.43.0",
+    "query": "case=2&sample=5&compiler=tinygo",
+    "cpuMs": 67,
+    "wallMs": 67,
+    "outcome": "ok",
+    "render": [
+      {
+        "mode": "go",
+        "case": 2,
+        "cold": true,
+        "bytes": 10437
+      }
+    ]
+  }
+]

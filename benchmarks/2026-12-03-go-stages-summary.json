@@ -1,0 +1,147 @@
+{
+  "method": "(median repeated CPU - median matched baseline CPU) / repeats; warm runtime and font only; boot=23ms from one cold sample; allocation/GC/JIT are included",
+  "invocationsWithLogs": 64,
+  "estimates": [
+    {
+      "stage": "copy",
+      "case": 0,
+      "repeats": 3,
+      "baselineSamples": 1,
+      "repeatedSamples": 2,
+      "baselineMedianCpuMs": 0,
+      "repeatedMedianCpuMs": 43.0,
+      "estimatedMsPerOperation": 14.333333333333334
+    },
+    {
+      "stage": "parse",
+      "case": 0,
+      "repeats": 10,
+      "baselineSamples": 2,
+      "repeatedSamples": 1,
+      "baselineMedianCpuMs": 0.0,
+      "repeatedMedianCpuMs": 17,
+      "estimatedMsPerOperation": 1.7
+    },
+    {
+      "stage": "layout",
+      "case": 0,
+      "repeats": 10,
+      "baselineSamples": 2,
+      "repeatedSamples": 3,
+      "baselineMedianCpuMs": 0.0,
+      "repeatedMedianCpuMs": 0,
+      "estimatedMsPerOperation": 0.0
+    },
+    {
+      "stage": "layout",
+      "case": 2,
+      "repeats": 10,
+      "baselineSamples": 2,
+      "repeatedSamples": 3,
+      "baselineMedianCpuMs": 0.0,
+      "repeatedMedianCpuMs": 1,
+      "estimatedMsPerOperation": 0.1
+    },
+    {
+      "stage": "draw",
+      "case": 0,
+      "repeats": 10,
+      "baselineSamples": 2,
+      "repeatedSamples": 2,
+      "baselineMedianCpuMs": 0.0,
+      "repeatedMedianCpuMs": 11.0,
+      "estimatedMsPerOperation": 1.1
+    },
+    {
+      "stage": "draw",
+      "case": 2,
+      "repeats": 10,
+      "baselineSamples": 3,
+      "repeatedSamples": 3,
+      "baselineMedianCpuMs": 0,
+      "repeatedMedianCpuMs": 9,
+      "estimatedMsPerOperation": 0.9
+    },
+    {
+      "stage": "outline",
+      "case": 0,
+      "repeats": 10,
+      "baselineSamples": 2,
+      "repeatedSamples": 1,
+      "baselineMedianCpuMs": 1.0,
+      "repeatedMedianCpuMs": 30,
+      "estimatedMsPerOperation": 2.9
+    },
+    {
+      "stage": "outline",
+      "case": 2,
+      "repeats": 10,
+      "baselineSamples": 2,
+      "repeatedSamples": 2,
+      "baselineMedianCpuMs": 1.0,
+      "repeatedMedianCpuMs": 29.5,
+      "estimatedMsPerOperation": 2.85
+    },
+    {
+      "stage": "composite",
+      "case": 0,
+      "repeats": 10,
+      "baselineSamples": 2,
+      "repeatedSamples": 2,
+      "baselineMedianCpuMs": 4.0,
+      "repeatedMedianCpuMs": 20.5,
+      "estimatedMsPerOperation": 1.65
+    },
+    {
+      "stage": "composite",
+      "case": 2,
+      "repeats": 10,
+      "baselineSamples": 2,
+      "repeatedSamples": 2,
+      "baselineMedianCpuMs": 4.0,
+      "repeatedMedianCpuMs": 31.5,
+      "estimatedMsPerOperation": 2.75
+    },
+    {
+      "stage": "png",
+      "case": 0,
+      "repeats": 10,
+      "baselineSamples": 3,
+      "repeatedSamples": 2,
+      "baselineMedianCpuMs": 5,
+      "repeatedMedianCpuMs": 36.0,
+      "estimatedMsPerOperation": 3.1
+    },
+    {
+      "stage": "png",
+      "case": 2,
+      "repeats": 10,
+      "baselineSamples": 3,
+      "repeatedSamples": 1,
+      "baselineMedianCpuMs": 5,
+      "repeatedMedianCpuMs": 28,
+      "estimatedMsPerOperation": 2.3
+    },
+    {
+      "stage": "transfer",
+      "case": 0,
+      "repeats": 10,
+      "baselineSamples": 1,
+      "repeatedSamples": 3,
+      "baselineMedianCpuMs": 8,
+      "repeatedMedianCpuMs": 8,
+      "estimatedMsPerOperation": 0.0
+    },
+    {
+      "stage": "transfer",
+      "case": 2,
+      "repeats": 10,
+      "baselineSamples": 2,
+      "repeatedSamples": 3,
+      "baselineMedianCpuMs": 8.0,
+      "repeatedMedianCpuMs": 9,
+      "estimatedMsPerOperation": 0.1
+    }
+  ],
+  "bootMeasurementScope": "23ms is one complete cold boot-only fetch invocation, including Go construction, WASM instantiation, Go.run, request parsing, logging and response; it is not a universal Go startup cost, nor Worker global-scope startup_time_ms."
+}

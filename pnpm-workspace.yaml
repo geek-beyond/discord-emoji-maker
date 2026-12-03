@@ -1,0 +1,8 @@
+minimumReleaseAge: 10080
+allowBuilds:
+  esbuild: true
+  workerd: true
+
+# Fix GHSA-37g9-w4hg-h9qr in the development server.
+overrides:
+  ws@<8.23.0: 8.23.0

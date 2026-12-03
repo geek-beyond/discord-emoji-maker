@@ -1,0 +1,34 @@
+[
+  {
+    "worker": "go-tickets-public",
+    "version": "55547526-8db9-4a59-9893-91b708699c0d",
+    "cpuMs": 72,
+    "wallMs": 72,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "worker": "go-tickets-public",
+    "version": "55547526-8db9-4a59-9893-91b708699c0d",
+    "cpuMs": 75,
+    "wallMs": 81,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "worker": "go-tickets-public",
+    "version": "55547526-8db9-4a59-9893-91b708699c0d",
+    "cpuMs": 70,
+    "wallMs": 72,
+    "outcome": "ok",
+    "status": 200
+  },
+  {
+    "worker": "go-tickets-public",
+    "version": "55547526-8db9-4a59-9893-91b708699c0d",
+    "cpuMs": 74,
+    "wallMs": 79,
+    "outcome": "ok",
+    "status": 200
+  }
+]
