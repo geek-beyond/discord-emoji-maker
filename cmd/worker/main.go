@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 	"syscall/js"
 
-	"discord-emoji-maker/backend/internal/bot"
-	"discord-emoji-maker/backend/internal/renderer"
+	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
+	"github.com/geek-beyond/discord-emoji-maker/internal/renderer"
 )
 
 var engine *renderer.Renderer

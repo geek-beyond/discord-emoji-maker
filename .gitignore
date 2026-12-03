@@ -162,7 +162,6 @@ vite.config.ts.timestamp-*
 !.env.example
 .wrangler/
 bundled/
-go-renderer/*.wasm
 # Cloudflare / Go generated bindings
 worker-configuration.d.ts
 # Production WASM and compiler runtime

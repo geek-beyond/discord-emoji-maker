@@ -2,23 +2,17 @@
   "name": "discord-emoji-maker",
   "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "wrangler dev",
-    "check": "pnpm types && oxlint --deny-warnings && oxfmt --check && tsc --noEmit && bash scripts/check-go.sh",
-    "build": "wrangler deploy --dry-run",
-    "benchmark:deploy": "wrangler deploy -c wrangler.go.jsonc",
-    "types": "wrangler types --strict-vars false",
-    "test": "pnpm build --outdir build/bundle && node --test tests/*.test.mjs && cd backend && go test ./...",
-    "audit": "pnpm audit && bash scripts/audit-go.sh",
-    "deploy": "wrangler deploy",
-    "register:command": "node --env-file-if-exists=.dev.vars scripts/register-command.mjs",
-    "check:all": "pnpm check && pnpm test && pnpm run audit && bash scripts/check-actions.sh"
-  },
   "devDependencies": {
     "oxfmt": "0.80.0",
     "oxlint": "1.95.0",
     "typescript": "7.0.2",
     "wrangler": "4.168.0"
+  },
+  "optionalDependencies": {
+    "@jdxcode/mise-darwin-arm64": "2026.11.14",
+    "@jdxcode/mise-darwin-x64": "2026.11.14",
+    "@jdxcode/mise-linux-arm64": "2026.11.14",
+    "@jdxcode/mise-linux-x64": "2026.11.14"
   },
   "engines": {
     "node": ">=26.13.1"

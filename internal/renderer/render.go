@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"discord-emoji-maker/backend/internal/bot"
+	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/font/sfnt"

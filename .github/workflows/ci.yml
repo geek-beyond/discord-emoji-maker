@@ -9,7 +9,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   check:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
       contents: read
@@ -25,4 +25,23 @@ jobs:
           install: true
       - uses: github/gh-actions-lock@verify/v0.5.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check:all
+      - name: Generate Worker types
+        run: mise run types
+      - name: Lint TypeScript
+        run: mise run lint
+      - name: Check formatting
+        run: mise run format:check
+      - name: Typecheck
+        run: mise run typecheck
+      - name: Check Go formatting and vet
+        run: mise run check:go
+      - name: Build Worker and Go WASM
+        run: mise run build
+      - name: Test Discord, sessions, and Worker integration
+        run: mise run test:node
+      - name: Test Go bot and renderer
+        run: mise run test:go
+      - name: Audit dependencies
+        run: mise run audit
+      - name: Check GitHub Actions
+        run: mise run check:actions

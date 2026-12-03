@@ -1,6 +1,6 @@
-module discord-emoji-maker/renderer
+module github.com/geek-beyond/discord-emoji-maker
 
-go 1.27.0
+go 1.27.4
 
 require golang.org/x/image v0.48.0
 

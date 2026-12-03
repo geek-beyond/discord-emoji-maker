@@ -1,6 +1,6 @@
 [hook "quality"]
  event = pre-commit
- command = pnpm check
+ command = sh -c 'mise run check'
 [hook "verify"]
  event = pre-push
- command = pnpm check:all
+ command = sh -c 'mise run check:all'

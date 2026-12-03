@@ -181,6 +181,19 @@ importers:
       wrangler:
         specifier: 4.168.0
         version: 4.168.0(@types/node@18.19.130)
+    optionalDependencies:
+      '@jdxcode/mise-darwin-arm64':
+        specifier: 2026.11.14
+        version: 2026.11.14
+      '@jdxcode/mise-darwin-x64':
+        specifier: 2026.11.14
+        version: 2026.11.14
+      '@jdxcode/mise-linux-arm64':
+        specifier: 2026.11.14
+        version: 2026.11.14
+      '@jdxcode/mise-linux-x64':
+        specifier: 2026.11.14
+        version: 2026.11.14
 
 packages:
 
@@ -559,6 +572,22 @@ packages:
     engines: {node: '>=20.9.0'}
     cpu: [x64]
     os: [win32]
+
+  '@jdxcode/mise-darwin-arm64@2026.11.14':
+    resolution: {integrity: sha512-2VVVxPFIFykmuGU3ZSRdK22QttVXdv8ICySi8Hi4x+hUKAlwXXkbe+OOfj1TT1zeZ75vkVOFndUc2Mq5OPRr5Q==}
+    hasBin: true
+
+  '@jdxcode/mise-darwin-x64@2026.11.14':
+    resolution: {integrity: sha512-Fa5sjIXK6jas7dVqYn6erNZu745vuRvrSnBQbOw2je0PJXew031khmR7AmLfcPeSn8okpm2tVuBonklPctuyNQ==}
+    hasBin: true
+
+  '@jdxcode/mise-linux-arm64@2026.11.14':
+    resolution: {integrity: sha512-KWlFkN4JMjo6ldOvMAVxAXdobZoE0y2BI6D6CjfEGRSul8jw83kvefoZvrFBQMh6W9M8ocHmN3zXZyyo5rytZA==}
+    hasBin: true
+
+  '@jdxcode/mise-linux-x64@2026.11.14':
+    resolution: {integrity: sha512-icdUAvRugyNv+pZWrcB+ygCtI0DvdJFprwUMkx8goOw+PZT0uZ73VhgSIAKNQht5OcGoYBUyqULr9I1sd5VItQ==}
+    hasBin: true
 
   '@jridgewell/resolve-uri@3.1.3':
     resolution: {integrity: sha512-lhTtjtoEArWBjismtfS761S9Hlyn+nIZqOZVYoZ1Xn82PMNMVnk+jj/NhC4fAXGTs7ydONcJiR5vyQBTMDu27g==}
@@ -1471,6 +1500,18 @@ snapshots:
     optional: true
 
   '@img/sharp-win32-x64@0.35.5':
+    optional: true
+
+  '@jdxcode/mise-darwin-arm64@2026.11.14':
+    optional: true
+
+  '@jdxcode/mise-darwin-x64@2026.11.14':
+    optional: true
+
+  '@jdxcode/mise-linux-arm64@2026.11.14':
+    optional: true
+
+  '@jdxcode/mise-linux-x64@2026.11.14':
     optional: true
 
   '@jridgewell/resolve-uri@3.1.3': {}

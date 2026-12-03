@@ -1,3 +1,2 @@
 *.otf binary
 *.wasm binary
-src/vendor/*.js -whitespace linguist-vendored

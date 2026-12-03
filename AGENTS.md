@@ -1,0 +1,14 @@
+# Agent Rules
+
+- Cloudflare Workers上のGo WASMでDiscord絵文字Botを実装する。画像アップロード、ステッカー、アニメーション、Activitiesは対象外。
+- Goはルートの単一`go.mod`で管理し、`cmd/`と`internal/`に配置する。用途ごとにGoモジュールを分けず、依存関係に応じてビルドする。
+- ベンチマーク用の実装・設定・ログ・記録は一切追加しない。
+- 開発・検査・ビルド・配置・Git hooksの処理は`mise.toml`のtasksに集約する。`scripts/`やpackage.jsonのscriptsへ分散させない。
+- ツールと依存は公開から7日以上経過した安定版のうち、利用可能な最新を優先する。pnpmの`minimumReleaseAge`は10080分とし、脆弱性も確認する。
+- oxlintとoxfmtを使用する。Git hooksからCIと同じ検査を実行できるようにする。
+- `.gitignore`のテンプレート生成には`gh ignore`を使う。
+- Discordの認証情報はWorkers Secretsへ保存する。一時的な`.dev.vars`は登録成功を確認してから削除し、値をGit・ログ・チャットに残さない。
+- Workersの運用設定はダッシュボードだけで変更せず、`wrangler.jsonc`に明示する。自動配置はWorkers Buildsを使う。
+- PR本文にDiscordとWorkers Buildsの設定手順を記載し、実施済みの設定と残作業を区別する。
+- 条件だけが異なるテストは、無理のない範囲で名前付きテーブル駆動テストにする。分岐やコールバックが増える場合は可読性を優先する。
+- 作業を一段落させる前に、実際に読み込んで従ったスキルがあれば`skill-retrospective`を一度実行する。振り返り自身は対象外とし、改善根拠がなければ変更・報告は不要。ユーザーが不要と明示した場合は実行しない。
