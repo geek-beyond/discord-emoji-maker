@@ -6,7 +6,7 @@ Cloudflare Workers上でGo WASMを実行します。署名検証・入力検証�
 
 ## セットアップ
 
-[Discordアプリ作成・Cloudflareへの配置手順](docs/setup.md)を参照してください。Bot Tokenは`.dev.vars`とCloudflareのSecretに保存します。
+[Discordアプリ作成・Cloudflareへの配置手順](docs/setup.md)を参照してください。認証情報は一時的な`.dev.vars`からWorkersのSecretsへ登録し、登録後にファイルを削除します。
 
 ```sh
 mise trust
