@@ -131,7 +131,7 @@ func previewScreens() ([]previewScreen, error) {
 	i.GuildID = "123"
 	i.Member.Permissions = "8"
 	i.Data.Name = "emoji"
-	i.Data.Options = []emoji.CommandOption{{Name: "create", Type: 1}}
+	i.Data.Options = []emoji.CommandOption{{Name: "new", Type: 1}}
 	create := emoji.Handle(i, nil, 0).Response
 	i.Data.Options[0].Name = "help"
 	help := emoji.Handle(i, nil, 0).Response

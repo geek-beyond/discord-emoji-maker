@@ -118,7 +118,7 @@ func TestValidation(t *testing.T) {
 func TestOpenAndCreate(t *testing.T) {
 	i := interaction(2, "")
 	i.Data.Name = "emoji"
-	i.Data.Options = []CommandOption{{Name: "create", Type: 1}}
+	i.Data.Options = []CommandOption{{Name: "new", Type: 1}}
 	r := Handle(i, nil, 1000)
 	if r.Response["type"] != 9 {
 		t.Fatal(r)
@@ -209,7 +209,7 @@ func TestPreviewControls(t *testing.T) {
 func TestModalFields(t *testing.T) {
 	create := interaction(2, "")
 	create.Data.Name = "emoji"
-	create.Data.Options = []CommandOption{{Name: "create", Type: 1}}
+	create.Data.Options = []CommandOption{{Name: "new", Type: 1}}
 	for _, tc := range []struct {
 		name    string
 		i       Interaction
@@ -301,7 +301,7 @@ func TestHelp(t *testing.T) {
 				t.Fatal("help must be ephemeral")
 			}
 			content := data["content"].(string)
-			for _, want := range []string{"/emoji create", "了解\nです", "文字色・縁色", "縁なし", "30文字", "最大3行", "2〜32文字", "30分", "権限"} {
+			for _, want := range []string{"/emoji new", "了解\nです", "文字色・縁色", "縁なし", "30文字", "最大3行", "2〜32文字", "30分", "権限"} {
 				if !strings.Contains(content, want) {
 					t.Errorf("help is missing %q", want)
 				}
@@ -316,12 +316,12 @@ func TestCommandGuards(t *testing.T) {
 		options                    []CommandOption
 		want                       string
 	}{
-		{"base command", "emoji", "8", nil, "/emoji create"},
-		{"unknown subcommand", "emoji", "8", []CommandOption{{Name: "unknown", Type: 1}}, "/emoji create"},
-		{"wrong option type", "emoji", "0", []CommandOption{{Name: "help", Type: 3}}, "/emoji create"},
-		{"multiple subcommands", "emoji", "8", []CommandOption{{Name: "create", Type: 1}, {Name: "help", Type: 1}}, "/emoji create"},
-		{"different command", "other", "8", []CommandOption{{Name: "create", Type: 1}}, "/emoji create"},
-		{"create without permission", "emoji", "0", []CommandOption{{Name: "create", Type: 1}}, "権限が必要"},
+		{"base command", "emoji", "8", nil, "/emoji new"},
+		{"unknown subcommand", "emoji", "8", []CommandOption{{Name: "unknown", Type: 1}}, "/emoji new"},
+		{"wrong option type", "emoji", "0", []CommandOption{{Name: "help", Type: 3}}, "/emoji new"},
+		{"multiple subcommands", "emoji", "8", []CommandOption{{Name: "new", Type: 1}, {Name: "help", Type: 1}}, "/emoji new"},
+		{"different command", "other", "8", []CommandOption{{Name: "new", Type: 1}}, "/emoji new"},
+		{"create without permission", "emoji", "0", []CommandOption{{Name: "new", Type: 1}}, "権限が必要"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			i := interaction(2, "")

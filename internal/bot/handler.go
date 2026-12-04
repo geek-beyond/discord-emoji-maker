@@ -55,7 +55,7 @@ func ephemeral(w http.ResponseWriter, content string) {
 
 func interactionFailure(w http.ResponseWriter) {
 	log.Print(`{"event":"interaction_failed"}`)
-	ephemeral(w, "処理に失敗しました。少し待ってから /emoji create でやり直してください。")
+	ephemeral(w, "処理に失敗しました。少し待ってから /emoji new でやり直してください。")
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {

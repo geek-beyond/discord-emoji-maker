@@ -71,7 +71,7 @@ var emojiName = regexp.MustCompile(`^[A-Za-z0-9_]{2,32}$`)
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 const helpText = "**絵文字の作り方**\n" +
-	"1. サーバー内で `/emoji create` を実行します。\n" +
+	"1. サーバー内で `/emoji new` を実行します。\n" +
 	"2. テキストと絵文字名を入力して送信します。\n" +
 	"3. プレビューで文字色・縁色を選び、**サーバーに登録**を押します。縁色は「縁なし」も選べます。\n" +
 	"**編集**でテキストと絵文字名を変更でき、**キャンセル**で作成を中止できます。\n\n" +
@@ -79,7 +79,7 @@ const helpText = "**絵文字の作り方**\n" +
 	"テキストは改行を除いて30文字・最大3行、絵文字名は英数字・アンダースコアの2〜32文字です。\n" +
 	"2文字ずつ改行すれば、4文字を2行で配置できます。\n```\n了解\nです\n```\n" +
 	"プレビューは本人だけに表示され、操作期限は30分です。\n" +
-	"登録には利用者とBotの絵文字作成権限が必要です。`/emoji create` が見つからない場合は、権限とサーバー設定の連携サービスを確認してください。"
+	"登録には利用者とBotの絵文字作成権限が必要です。`/emoji new` が見つからない場合は、権限とサーバー設定の連携サービスを確認してください。"
 
 func Verify(body []byte, publicKey, signature, timestamp string, now int64) bool {
 	key, e1 := hex.DecodeString(publicKey)
@@ -203,11 +203,11 @@ func Handle(i Interaction, current *Session, now int64) Result {
 		return Result{Response: map[string]any{"type": 1}}
 	}
 	if i.GuildID == "" {
-		return reply("サーバー内で /emoji create を使ってください。")
+		return reply("サーバー内で /emoji new を使ってください。")
 	}
 	if i.Type == 2 {
-		if i.Data.Name != "emoji" || len(i.Data.Options) != 1 || i.Data.Options[0].Type != 1 || (i.Data.Options[0].Name != "create" && i.Data.Options[0].Name != "help") {
-			return reply("/emoji create で絵文字を作成し、/emoji help で使い方を確認できます。")
+		if i.Data.Name != "emoji" || len(i.Data.Options) != 1 || i.Data.Options[0].Type != 1 || (i.Data.Options[0].Name != "new" && i.Data.Options[0].Name != "help") {
+			return reply("/emoji new で絵文字を作成し、/emoji help で使い方を確認できます。")
 		}
 		if i.Data.Options[0].Name == "help" {
 			return reply(helpText)
@@ -229,14 +229,14 @@ func Handle(i Interaction, current *Session, now int64) Result {
 	}
 	action, id, revision, err := ParseID(i.Data.CustomID)
 	if err != nil || current == nil || current.ID != id {
-		return reply("作成画面が見つかりません。/emoji create で開き直してください。")
+		return reply("作成画面が見つかりません。/emoji new で開き直してください。")
 	}
 	s := *current
 	if s.GuildID != i.GuildID || s.OwnerID != i.Member.User.ID {
 		return reply("この作成画面は操作できません。")
 	}
 	if now >= s.Expires {
-		return reply("作成画面の有効期限が切れました。/emoji create で開き直してください。")
+		return reply("作成画面の有効期限が切れました。/emoji new で開き直してください。")
 	}
 	if s.Revision != revision || s.State != "ready" {
 		return reply("古い操作、または処理中の操作です。最新のプレビューを確認してください。")
