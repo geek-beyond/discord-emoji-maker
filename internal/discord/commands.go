@@ -1,0 +1,69 @@
+package discord
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"net/url"
+	"reflect"
+)
+
+// Command includes only fields owned by this application's command definition.
+type Command struct {
+	Type             int             `json:"type"`
+	Name             string          `json:"name"`
+	Description      string          `json:"description"`
+	Options          []CommandOption `json:"options"`
+	Permissions      *string         `json:"default_member_permissions"`
+	IntegrationTypes []int           `json:"integration_types"`
+	Contexts         []int           `json:"contexts"`
+	NSFW             bool            `json:"nsfw"`
+}
+
+type CommandOption struct {
+	Type        int               `json:"type"`
+	Name        string            `json:"name"`
+	Description string            `json:"description"`
+	Options     []json.RawMessage `json:"options,omitempty"`
+}
+
+func EmojiCommand() Command {
+	return Command{Type: 1, Name: "emoji", Description: "サーバー絵文字を作成します", IntegrationTypes: []int{0}, Contexts: []int{0}, Options: []CommandOption{
+		{Type: 1, Name: "create", Description: "テキストからサーバー絵文字を作成します"},
+		{Type: 1, Name: "help", Description: "絵文字Botの使い方を表示します"},
+	}}
+}
+
+// SyncCommands upserts only /emoji; unrelated application commands are preserved.
+func (d Client) SyncCommands(ctx context.Context, applicationID string) error {
+	if applicationID == "" || d.BotToken == "" {
+		return errors.New("command sync credentials unavailable")
+	}
+	path := "/applications/" + url.PathEscape(applicationID) + "/commands"
+	data, err := d.request(ctx, "GET", path, "application/json", "Bot "+d.BotToken, nil)
+	if err != nil {
+		return err
+	}
+	var commands []Command
+	if err := json.Unmarshal(data, &commands); err != nil {
+		return errors.New("invalid command list")
+	}
+	desired := EmojiCommand()
+	for _, command := range commands {
+		for i := range command.Options {
+			if len(command.Options[i].Options) == 0 {
+				command.Options[i].Options = nil
+			}
+		}
+		if command.Name == desired.Name && command.Type == desired.Type && reflect.DeepEqual(command, desired) {
+			return nil
+		}
+	}
+	body, err := json.Marshal(desired)
+	if err != nil {
+		return err
+	}
+	_, err = d.request(ctx, "POST", path, "application/json", "Bot "+d.BotToken, bytes.NewReader(body))
+	return err
+}
