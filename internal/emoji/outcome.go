@@ -79,3 +79,6 @@ func registrationError(err error) (string, bool) {
 		return "登録できませんでした。入力とサーバーの設定を確認してから再試行してください。", false
 	}
 }
+
+// CancellationMessage is the final response after cancelling creation.
+func CancellationMessage() map[string]any { return Message("キャンセルしました。") }

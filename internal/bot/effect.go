@@ -20,7 +20,7 @@ func (h *Handler) effect(ctx context.Context, i emoji.Interaction, effect emoji.
 		created, err := h.Discord.Create(ctx, s, png)
 		return h.complete(ctx, i, emoji.RegistrationCompleted(s, created, err), "registering", png)
 	case "cancel":
-		return h.Discord.Edit(ctx, i, emoji.Message("キャンセルしました。"), nil)
+		return h.Discord.Edit(ctx, i, emoji.CancellationMessage(), nil)
 	}
 	return nil
 }

@@ -46,6 +46,34 @@ jobs:
         run: mise run build
       - name: Test Go code and Worker integration
         run: mise run test
+  preview:
+    name: Generate UI preview
+    outputs:
+      preview-url: ${{ steps.preview-artifact.outputs.artifact-url }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: *job-permissions
+    steps:
+      - *checkout
+      - *setup-mise
+      - *verify-actions-lock
+      - name: Generate Discord UI preview
+        env:
+          GOOS: ""
+          GOARCH: ""
+        run: | # zizmor: ignore[adhoc-packages] -- npm lockfiles are prohibited; version and minimum release age are specified.
+          set -eu
+          npm install --prefix build/ui-deps --no-save --package-lock=false --min-release-age=7 --ignore-scripts --no-audit --no-fund @skyra/discord-components-core@4.0.2
+          mise exec go:github.com/evanw/esbuild/cmd/esbuild@0.28.2 -- esbuild build/ui-deps/node_modules/@skyra/discord-components-core/dist/index.js --bundle --format=iife --minify --legal-comments=inline --outfile=build/ui-components.js
+          go run ./tools/ui-preview -runtime build/ui-components.js -output build/ui-preview/index.html
+      - name: Upload Discord UI preview
+        id: preview-artifact
+        uses: actions/upload-artifact@v7.0.2 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+        with:
+          archive: false
+          path: build/ui-preview/index.html
+          retention-days: 14
+          if-no-files-found: error
   build:
     runs-on: ubuntu-26.04
     timeout-minutes: 3
@@ -55,3 +83,38 @@ jobs:
       - *setup-mise
       - *verify-actions-lock
       - *build-worker
+
+  preview-comment:
+    name: Update UI preview comment
+    needs: preview
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Update sticky preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PREVIEW_URL: ${{ needs.preview.outputs.preview-url }}
+        run: |
+          set -eu
+          body_file="$RUNNER_TEMP/discord-ui-preview-comment.md"
+          {
+            printf '%s\n\n' '<!-- discord-ui-preview -->' '### Discord UIプレビュー'
+            printf '[UIプレビューを開く](%s)\n\n' "$PREVIEW_URL"
+            printf '対象コミット：%s\n' "$HEAD_SHA"
+            printf '[CI実行](%s/%s/actions/runs/%s) · 保存期間14日\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            printf '%s\n' 'Goの応答JSONをDiscord Componentsで描画しています。フォームや選択欄を操作してもBotの処理は実行されません。'
+          } > "$body_file"
+          comment_id="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" | jq -r 'flatten | map(select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- discord-ui-preview -->")))) | first | .id // empty')"
+          if [ -n "$comment_id" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" --field body=@"$body_file" --silent
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --field body=@"$body_file" --silent
+          fi

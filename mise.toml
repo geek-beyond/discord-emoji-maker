@@ -46,13 +46,13 @@ env = { GOOS = "js", GOARCH = "wasm" }
 description = "Goの整形・golangci-lint・依存構造を検査する"
 run = '''
 set -eu
-unformatted="$(gofmt -l main.go internal)"
+unformatted="$(gofmt -l main.go internal tools)"
 if [ -n "$unformatted" ]; then
   echo "$unformatted"
   exit 1
 fi
 golangci-lint run ./...
-env -u GOOS -u GOARCH golangci-lint run ./internal/...
+env -u GOOS -u GOARCH golangci-lint run ./...
 go-arch-lint check
 '''
 
@@ -70,7 +70,7 @@ go build -trimpath -buildvcs=false -ldflags='-s -w' -o build/app.wasm .
 [tasks.test]
 description = "Go単体テストとWorker結合テストを実行する（事前にbuildが必要）"
 env = { GOOS = "", GOARCH = "" }
-run = "go test -count=1 -timeout=90s ./internal/..."
+run = "go test -count=1 -timeout=90s ./..."
 
 [tasks.audit]
 env = { GOOS = "js", GOARCH = "wasm" }
@@ -84,7 +84,7 @@ build/tools/govulncheck ./...
 
 [tasks."check:actions"]
 description = "GitHub Actionsの設定とlockfileを検査する"
-tools = { actionlint = "1.7.12", ghalint = "1.6.0", "aqua:zizmorcore/zizmor" = "1.31.1" }
+tools = { actionlint = "1.7.12", shellcheck = "0.11.0", ghalint = "1.6.0", "aqua:zizmorcore/zizmor" = "1.31.1" }
 run = '''
 set -eu
 actionlint

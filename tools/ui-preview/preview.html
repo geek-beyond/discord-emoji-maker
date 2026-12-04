@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Discord UI preview</title>
+<style>
+body { background: #202225; color: #f2f3f5; font: 16px system-ui; margin: 32px auto; max-width: 800px; padding: 16px; }
+article { margin: 32px 0; }
+h2 { font-size: 18px; }
+details { margin: 12px 0; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+</style>
+<script>{{.Runtime}}</script>
+</head>
+<body>
+<h1>Discord UI preview</h1>
+<p>Goの応答JSONをDiscord Componentsで描画しています。フォームは「開く」から確認できます。登録などのBot処理は実行しません。</p>
+{{define "input"}}
+<discord-input-text label="{{.label}}" type="{{if eq .style 2.0}}paragraph{{else}}short{{end}}" default-value="{{.value}}" max-length="{{.max_length}}" {{if .required}}required{{end}}></discord-input-text>
+{{end}}
+{{define "component"}}
+{{if eq .type 1.0}}
+<discord-action-row>{{range .components}}{{template "component" .}}{{end}}</discord-action-row>
+{{else if eq .type 18.0}}
+{{template "input" (field .)}}
+{{else if eq .type 4.0}}
+{{template "input" .}}
+{{else if eq .type 3.0}}
+<discord-string-select-menu placeholder="{{selected .}}">
+{{range .options}}<discord-string-select-menu-option label="{{.label}}" {{if .emoji}}emoji="{{.emoji.name}}"{{end}} {{if .description}}description="{{.description}}"{{end}}></discord-string-select-menu-option>{{end}}
+</discord-string-select-menu>
+{{else if eq .type 2.0}}
+<discord-button type="{{buttonStyle .style}}" {{if .disabled}}disabled{{end}}>{{.label}}</discord-button>
+{{end}}
+{{end}}
+{{range .Screens}}
+<article>
+<h2>{{.Name}}</h2>
+<discord-messages>
+{{if .Data.title}}
+<discord-message author="Emoji Maker" avatar="{{$.Avatar}}" bot timestamp="12:00">
+<span>{{.Data.title}}</span>
+<div slot="components"><discord-action-row><discord-button modal-id="{{.Data.custom_id}}">開く</discord-button></discord-action-row></div>
+</discord-message>
+<discord-modal modal-id="{{.Data.custom_id}}" modal-title="{{.Data.title}}" author="Emoji Maker" avatar="{{$.Avatar}}">
+{{range .Data.components}}{{template "component" .}}{{end}}
+</discord-modal>
+{{else}}
+<discord-message author="Emoji Maker" avatar="{{$.Avatar}}" bot ephemeral timestamp="12:00">
+{{.Body}}
+{{if .Data.embeds}}<div slot="embeds">{{range .Images}}<discord-embed image="{{.}}"></discord-embed>{{end}}</div>{{end}}
+{{if .Data.components}}<div slot="components">{{range .Data.components}}{{template "component" .}}{{end}}</div>{{end}}
+</discord-message>
+{{end}}
+</discord-messages>
+<details><summary>応答JSON</summary><pre>{{.JSON}}</pre></details>
+</article>
+{{end}}
+<footer>
+<p>描画ライブラリ：@skyra/discord-components-core 4.0.2（非公式）。Discord実機の表示とは差があります。</p>
+</footer>
+</body>
+</html>

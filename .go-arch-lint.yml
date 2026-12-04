@@ -7,6 +7,7 @@ components:
   emoji: { in: internal/emoji }
   renderer: { in: internal/renderer }
   session: { in: internal/session }
+  preview: { in: tools/ui-preview }
 
 vendors:
   workers: { in: [github.com/syumai/workers-go, github.com/syumai/workers-go/**] }
@@ -25,3 +26,5 @@ deps:
     canUse: [image]
   session:
     mayDependOn: [bot, emoji]
+  preview:
+    mayDependOn: [emoji, renderer]
