@@ -5,8 +5,9 @@
 - ベンチマーク用の実装・設定・ログ・記録は一切追加しない。
 - アプリケーションは`syumai/workers-go`を使ってGoで実装する。手書きのTypeScriptやWASM接続コードを追加せず、Workers接続用JavaScriptはビルド時の生成物とする。
 - 開発・検査・ビルド・Git hooksはmise tasksで統括し、Nodeのツール呼び出しはpackage.json scriptsへ委譲する。`scripts/`は作らず、初回だけのCloudflare操作をtaskへ増やさない。
-- ツールと依存は公開から7日以上経過した安定版のうち、利用可能な最新を優先する。pnpmの`minimumReleaseAge`は10080分とし、脆弱性も確認する。
-- oxlintとoxfmtを使用する。Git hooksからCIと同じ検査を実行できるようにする。
+- ツールと依存は公開から7日以上経過した安定版のうち、利用可能な最新を優先する。npmの`.npmrc`で`min-release-age=7`を指定し、脆弱性も確認する。
+- Goの整形と静的検査にはgofmtとgo vetを使う。JavaScript/TypeScript用のlint・formatツールとpnpmは導入しない。Git hooksからCIと同じ検査を実行する。
+- 結合テストはGoで記述し、Wrangler上の実際のWASMと隔離したローカルD1を使う。Discord APIはGoのHTTPサーバーへ差し替える。
 - `.gitignore`のテンプレート生成には`gh ignore`を使う。
 - Discordの認証情報はWorkers Secretsへ保存する。一時的な`.dev.vars`は登録成功を確認してから削除し、値をGit・ログ・チャットに残さない。
 - Workersの運用設定はダッシュボードだけで変更せず、`wrangler.jsonc`に明示する。自動配置はWorkers Buildsを使う。

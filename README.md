@@ -22,7 +22,7 @@ Git hooksの利用にはGit 2.54以上、Actionsのlockfile検証には`gh actio
 ```sh
 cp .dev.vars.example .dev.vars
 # .dev.varsにDiscordの設定を記入する。
-pnpm exec wrangler d1 migrations apply DB --local
+npm exec -- wrangler d1 migrations apply DB --local
 mise run dev
 ```
 
@@ -32,9 +32,9 @@ mise run dev
 - 登録には利用者とBotの絵文字作成権限が必要です。管理権限も利用者の権限確認に含めます。
 - 登録結果が通信障害などで不明になった場合は自動再送しません。サーバーの絵文字一覧を確認してください。
 
-pre-commitは`mise run check`、pre-pushは`mise run check:all`を実行します。GitHub Actionsでも同じtasksを名前付きステップで実行します。`check:all`はGo・画像生成・Workerの結合確認、依存の脆弱性検査、Actionsの検査を含みます。Workerの結合確認ではDiscord APIをモックに置き換えます。
+pre-commitは`mise run check`、pre-pushは`mise run check:all`を実行します。GitHub Actionsでも同じtasksを名前付きステップで実行します。`check:all`はGo・画像生成・Workerの結合確認、依存の脆弱性検査、Actionsの検査を含みます。結合テストもGoで記述し、Wrangler上のWASMとテスト専用のローカルD1を使います。Discord APIはGoのHTTPサーバーへ差し替えます。単独実行は`mise run build`の後に`mise run test:worker`です。
 
-依存の待機期間は`minimumReleaseAge: 10080`（7日）です。Actionsはバージョンタグを使い、実行コミットを[actions.lock](.github/workflows/actions.lock)で固定します。更新時は`gh actions-lock`を実行して差分を確認してください。
+依存の待機期間は`.npmrc`の`min-release-age=7`（7日）です。Actionsはバージョンタグを使い、実行コミットを[actions.lock](.github/workflows/actions.lock)で固定します。更新時は`gh actions-lock`を実行して差分を確認してください。
 
 [第三者ライセンス](THIRD_PARTY_NOTICES.md)も収録しています。
 

@@ -1,5 +1,3 @@
-//go:build js && wasm
-
 package main
 
 import (
@@ -39,12 +37,16 @@ func main() {
 		}
 		return engine.Render(s)
 	}
+	apiURL := cloudflare.Getenv("DISCORD_API_BASE_URL")
+	if apiURL == "" {
+		apiURL = "https://discord.com/api/v10"
+	}
 	cron.ScheduleTaskNonBlock(store.Purge)
 	workers.ServeNonBlock(&app.Handler{
 		ApplicationID: cloudflare.Getenv("DISCORD_APPLICATION_ID"),
 		PublicKey:     cloudflare.Getenv("DISCORD_PUBLIC_KEY"),
 		Store:         store,
-		Discord:       app.Discord{Client: client, BaseURL: "https://discord.com/api/v10", BotToken: cloudflare.Getenv("DISCORD_BOT_TOKEN")},
+		Discord:       app.Discord{Client: client, BaseURL: apiURL, BotToken: cloudflare.Getenv("DISCORD_BOT_TOKEN")},
 		Render:        render, Background: cloudflare.WaitUntil,
 	})
 	workers.Ready()

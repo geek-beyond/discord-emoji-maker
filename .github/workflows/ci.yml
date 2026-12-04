@@ -24,17 +24,13 @@ jobs:
           cache: false
           install: true
       - uses: github/gh-actions-lock@verify/v0.5.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
-      - run: pnpm install --frozen-lockfile
-      - name: Lint JavaScript and configuration
-        run: mise run lint
-      - name: Check formatting
-        run: mise run format:check
+      - run: npm ci
       - name: Check Go formatting and vet
         run: mise run check:go
       - name: Build Worker and Go WASM
         run: mise run build
       - name: Test Worker integration
-        run: mise run test:node
+        run: mise run test:worker
       - name: Test Go bot, API, and renderer
         run: mise run test:go
       - name: Audit dependencies

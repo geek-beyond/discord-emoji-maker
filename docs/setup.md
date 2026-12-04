@@ -29,8 +29,8 @@ mise run register --guild=サーバーID
 ## 3. CloudflareとD1を用意する
 
 ```sh
-pnpm exec wrangler login
-pnpm exec wrangler d1 create discord-emoji-maker
+npm exec -- wrangler login
+npm exec -- wrangler d1 create discord-emoji-maker
 ```
 
 表示された`database_id`を`wrangler.jsonc`のD1設定へ追加します。新しいCloudflareアカウントへ配置する場合は、既存のIDを新しいDBのIDに置き換えてください。
@@ -38,8 +38,8 @@ pnpm exec wrangler d1 create discord-emoji-maker
 Cloudflareダッシュボードで`discord-emoji-maker`という名前のWorkerを作成します。最初はHello Worldで構いません。
 
 ```sh
-pnpm exec wrangler secret bulk .dev.vars
-pnpm exec wrangler secret list --format json
+npm exec -- wrangler secret bulk .dev.vars
+npm exec -- wrangler secret list --format json
 ```
 
 登録と一覧取得が成功し、3項目の名前がそろっていることを確認してから`rm .dev.vars`で削除します。失敗した場合はファイルを残します。Runtime Secretsなので、Build variablesへの登録は不要です。
@@ -66,17 +66,17 @@ https://discord-emoji-maker.gtms.workers.dev/interactions
 
 PRをmainへマージした後、既存Workerの**Settings → Builds**で`geek-beyond/discord-emoji-maker`を接続します。
 
-| 項目                         | 設定                           |
-| ---------------------------- | ------------------------------ |
-| Production branch            | `main`                         |
-| Root directory               | `/`                            |
-| Build command                | `pnpm exec mise run ci:build`  |
-| Deploy command               | `pnpm exec mise run deploy`    |
-| Build variable: NODE_VERSION | `26.13.1`                      |
-| Build variable: GO_VERSION   | `1.27.4`                       |
-| pnpm                         | `package.json`の`pnpm@12.17.0` |
+| 項目 | 設定 |
+| --- | --- |
+| Production branch | `main` |
+| Root directory | `/` |
+| Build command | `npm exec -- mise run ci:build` |
+| Deploy command | `npm exec -- mise run deploy` |
+| Build variable: NODE_VERSION | `26.13.1` |
+| Build variable: GO_VERSION | `1.27.4` |
+| npm | Node.js同梱の`11.20.0` |
 
-インストールコマンドを指定する場合は`pnpm install --frozen-lockfile`を使います。Workers Buildsでもmiseを使えるよう、OS別のCLIをpnpm-lock.yamlで固定しています。初回にmiseが必要なツールをそろえます。
+インストールコマンドを指定する場合は`npm ci`を使います。Workers Buildsでもmiseを使えるよう、OS別のCLIをpackage-lock.jsonで固定しています。初回にmiseが必要なツールをそろえます。
 
 非productionブランチの自動配置は無効にします。別のD1・Discordアプリを用意した後で有効にしてください。mainへのpushで確認・migration・配置が実行され、コマンド登録は別操作です。
 
