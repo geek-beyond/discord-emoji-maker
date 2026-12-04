@@ -11,7 +11,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
+	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 	"golang.org/x/image/font"
 	"golang.org/x/image/font/opentype"
 	"golang.org/x/image/font/sfnt"
@@ -71,8 +71,8 @@ func (r *Renderer) arrange(text string, size int) (arrangement, error) {
 	}
 	return a, nil
 }
-func (r *Renderer) Render(s bot.Session) ([]byte, error) {
-	if err := bot.Validate(s); err != nil {
+func (r *Renderer) Render(s emoji.Session) ([]byte, error) {
+	if err := emoji.Validate(s); err != nil {
 		return nil, err
 	}
 	var buffer sfnt.Buffer

@@ -5,7 +5,7 @@ import (
 	"image/png"
 	"testing"
 
-	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
+	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 )
 
 func TestRender(t *testing.T) {
@@ -25,7 +25,7 @@ func TestRender(t *testing.T) {
 			for _, style := range []struct{ name, color string }{{"white outline", "#ffffff"}, {"no outline", ""}} {
 				t.Run(style.name, func(t *testing.T) {
 					outline := style.color
-					s := bot.Session{Text: text, Name: "test", Color: "#ff0000", Outline: outline}
+					s := emoji.Session{Text: text, Name: "test", Color: "#ff0000", Outline: outline}
 					out, err := r.Render(s)
 					if err != nil {
 						t.Fatal(err)
@@ -57,7 +57,7 @@ func TestRender(t *testing.T) {
 			}
 		})
 	}
-	if _, err := r.Render(bot.Session{Text: "\U0010ffff", Name: "test", Color: "#111111"}); err == nil {
+	if _, err := r.Render(emoji.Session{Text: "\U0010ffff", Name: "test", Color: "#111111"}); err == nil {
 		t.Fatal("missing glyph accepted")
 	}
 }

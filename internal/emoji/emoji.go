@@ -1,4 +1,4 @@
-package bot
+package emoji
 
 import (
 	"crypto/ed25519"

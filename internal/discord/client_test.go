@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
+	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 )
 
 func TestRegistrationFailures(t *testing.T) {
@@ -39,11 +39,11 @@ func TestRegistrationFailures(t *testing.T) {
 			}))
 			defer server.Close()
 			d := Client{Client: server.Client(), BaseURL: server.URL, BotToken: "test-token"}
-			_, err := d.Create(context.Background(), bot.Session{GuildID: "guild", Name: "test"}, "image")
+			_, err := d.Create(context.Background(), emoji.Session{GuildID: "guild", Name: "test"}, "image")
 			if err == nil {
 				t.Fatal("expected failure")
 			}
-			var failure *bot.DiscordError
+			var failure *emoji.DiscordError
 			if !errors.As(err, &failure) || failure.Uncertain != tc.uncertain || failure.Code != tc.code {
 				t.Fatalf("unexpected failure: %+v", err)
 			}
@@ -57,8 +57,8 @@ func TestNetworkFailureIsUncertain(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	d := Client{Client: http.DefaultClient, BaseURL: "https://discord.invalid"}
-	_, err := d.Create(ctx, bot.Session{}, "png")
-	var failure *bot.DiscordError
+	_, err := d.Create(ctx, emoji.Session{}, "png")
+	var failure *emoji.DiscordError
 	if !errors.As(err, &failure) || !failure.Uncertain {
 		t.Fatal("transport error must prohibit retry")
 	}
@@ -87,7 +87,7 @@ func TestEditMultipart(t *testing.T) {
 	}))
 	defer server.Close()
 	d := Client{Client: server.Client(), BaseURL: server.URL}
-	if err := d.Edit(context.Background(), bot.Interaction{ApplicationID: "app", Token: "token"}, bot.Message("preview"), []byte("png")); err != nil {
+	if err := d.Edit(context.Background(), emoji.Interaction{ApplicationID: "app", Token: "token"}, emoji.Message("preview"), []byte("png")); err != nil {
 		t.Fatal(err)
 	}
 }

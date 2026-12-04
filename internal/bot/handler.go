@@ -1,4 +1,4 @@
-package app
+package bot
 
 import (
 	"context"
@@ -11,20 +11,31 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
+	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 )
+
+type Stored struct {
+	Session emoji.Session
+	PNG     string
+}
+
+type Store interface {
+	Read(context.Context, string) (*Stored, error)
+	Claim(context.Context, emoji.Session, int) (bool, error)
+	Finish(context.Context, emoji.Session, string, string) (bool, error)
+}
 
 // DiscordAPI supplies the external operations used by the application.
 type DiscordAPI interface {
-	Create(context.Context, bot.Session, string) (bot.Emoji, error)
-	Edit(context.Context, bot.Interaction, map[string]any, []byte) error
+	Create(context.Context, emoji.Session, string) (emoji.Emoji, error)
+	Edit(context.Context, emoji.Interaction, map[string]any, []byte) error
 }
 
 type Handler struct {
 	ApplicationID, PublicKey string
 	Store                    Store
 	Discord                  DiscordAPI
-	Render                   func(bot.Session) ([]byte, error)
+	Render                   func(emoji.Session) ([]byte, error)
 	Background               func(func())
 }
 
@@ -36,7 +47,7 @@ func respond(w http.ResponseWriter, data any) {
 }
 
 func ephemeral(w http.ResponseWriter, content string) {
-	data := bot.Message(content)
+	data := emoji.Message(content)
 	data["flags"] = 64
 	data["allowed_mentions"] = map[string]any{"parse": []string{}}
 	respond(w, map[string]any{"type": 4, "data": data})
@@ -72,7 +83,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h.handleInteraction(w, r.Context(), i)
 }
 
-func (h *Handler) readInteraction(w http.ResponseWriter, r *http.Request) (bot.Interaction, bool) {
+func (h *Handler) readInteraction(w http.ResponseWriter, r *http.Request) (emoji.Interaction, bool) {
 	body := r.Body
 	if body == nil {
 		body = http.NoBody
@@ -81,24 +92,24 @@ func (h *Handler) readInteraction(w http.ResponseWriter, r *http.Request) (bot.I
 	raw, err := io.ReadAll(io.LimitReader(body, 32769))
 	if len(raw) > 32768 {
 		http.Error(w, "Invalid body", 413)
-		return bot.Interaction{}, false
+		return emoji.Interaction{}, false
 	}
 	if err != nil || !utf8.Valid(raw) {
 		http.Error(w, "Invalid body", 400)
-		return bot.Interaction{}, false
+		return emoji.Interaction{}, false
 	}
-	if !bot.Verify(raw, h.PublicKey, r.Header.Get("X-Signature-Ed25519"), r.Header.Get("X-Signature-Timestamp"), time.Now().Unix()) {
+	if !emoji.Verify(raw, h.PublicKey, r.Header.Get("X-Signature-Ed25519"), r.Header.Get("X-Signature-Timestamp"), time.Now().Unix()) {
 		http.Error(w, "Invalid signature", 401)
-		return bot.Interaction{}, false
+		return emoji.Interaction{}, false
 	}
-	i, err := bot.DecodeInteraction(string(raw))
+	i, err := emoji.DecodeInteraction(string(raw))
 	if err != nil {
 		interactionFailure(w)
-		return bot.Interaction{}, false
+		return emoji.Interaction{}, false
 	}
 	if i.ApplicationID != h.ApplicationID {
 		http.Error(w, "Invalid application", 401)
-		return bot.Interaction{}, false
+		return emoji.Interaction{}, false
 	}
 	return i, true
 }
@@ -111,17 +122,17 @@ func (h *Handler) readSession(ctx context.Context, customID string) (*Stored, er
 	return h.Store.Read(ctx, parts[1])
 }
 
-func (h *Handler) handleInteraction(w http.ResponseWriter, ctx context.Context, i bot.Interaction) {
+func (h *Handler) handleInteraction(w http.ResponseWriter, ctx context.Context, i emoji.Interaction) {
 	stored, err := h.readSession(ctx, i.Data.CustomID)
 	if err != nil {
 		interactionFailure(w)
 		return
 	}
-	var session *bot.Session
+	var session *emoji.Session
 	if stored != nil {
 		session = &stored.Session
 	}
-	effect := bot.Handle(i, session, time.Now().Unix())
+	effect := emoji.Handle(i, session, time.Now().Unix())
 	if effect.Action != "" && effect.Session != nil {
 		claimed, err := h.Store.Claim(ctx, *effect.Session, effect.ExpectedRevision)
 		if err != nil {
@@ -141,7 +152,7 @@ func (h *Handler) handleInteraction(w http.ResponseWriter, ctx context.Context, 
 	respond(w, effect.Response)
 }
 
-func (h *Handler) startEffect(ctx context.Context, i bot.Interaction, effect bot.Result, png string) {
+func (h *Handler) startEffect(ctx context.Context, i emoji.Interaction, effect emoji.Result, png string) {
 	h.Background(func() {
 		// Request cancellation must not cancel work attached to waitUntil.
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 25*time.Second)

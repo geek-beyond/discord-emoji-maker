@@ -1,4 +1,4 @@
-package app
+package bot
 
 import (
 	"bytes"
@@ -23,8 +23,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
 	"github.com/geek-beyond/discord-emoji-maker/internal/discord"
+	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 )
 
 func TestHTTPGuards(t *testing.T) {
@@ -65,14 +65,14 @@ func TestHTTPGuards(t *testing.T) {
 }
 
 type effectStore struct {
-	session  bot.Session
+	session  emoji.Session
 	finishes int
 	fail     bool
 }
 
-func (*effectStore) Read(context.Context, string) (*Stored, error)         { return nil, nil }
-func (*effectStore) Claim(context.Context, bot.Session, int) (bool, error) { return true, nil }
-func (s *effectStore) Finish(_ context.Context, v bot.Session, _, _ string) (bool, error) {
+func (*effectStore) Read(context.Context, string) (*Stored, error)           { return nil, nil }
+func (*effectStore) Claim(context.Context, emoji.Session, int) (bool, error) { return true, nil }
+func (s *effectStore) Finish(_ context.Context, v emoji.Session, _, _ string) (bool, error) {
 	s.finishes++
 	if s.fail {
 		return false, errors.New("write failed")
@@ -110,10 +110,10 @@ func TestRegistrationState(t *testing.T) {
 				w.WriteHeader(200)
 			}))
 			defer server.Close()
-			session := bot.Session{State: "registering"}
+			session := emoji.Session{State: "registering"}
 			store := &effectStore{session: session, fail: tc.failStore}
 			h := Handler{Store: store, Discord: discord.Client{Client: server.Client(), BaseURL: server.URL}}
-			err := h.effect(context.Background(), bot.Interaction{}, bot.Result{Action: "register", Session: &session}, "cG5n")
+			err := h.effect(context.Background(), emoji.Interaction{}, emoji.Result{Action: "register", Session: &session}, "cG5n")
 			if store.session.State != tc.state || store.finishes != 1 || creates != 1 {
 				t.Fatalf("state=%s writes=%d creates=%d", store.session.State, store.finishes, creates)
 			}
@@ -135,8 +135,8 @@ func TestRenderFailureStopsSession(t *testing.T) {
 	}))
 	defer server.Close()
 	store := &effectStore{}
-	h := Handler{Store: store, Discord: discord.Client{Client: server.Client(), BaseURL: server.URL}, Render: func(bot.Session) ([]byte, error) { return nil, errors.New("missing glyph") }}
-	err := h.effect(context.Background(), bot.Interaction{}, bot.Result{Action: "render", Session: &bot.Session{}}, "")
+	h := Handler{Store: store, Discord: discord.Client{Client: server.Client(), BaseURL: server.URL}, Render: func(emoji.Session) ([]byte, error) { return nil, errors.New("missing glyph") }}
+	err := h.effect(context.Background(), emoji.Interaction{}, emoji.Result{Action: "render", Session: &emoji.Session{}}, "")
 	if err != nil || store.session.State != "failed" {
 		t.Fatalf("state=%s err=%v", store.session.State, err)
 	}
