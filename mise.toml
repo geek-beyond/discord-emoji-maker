@@ -21,6 +21,7 @@ npm install --prefix "$tool_root" --min-release-age=7 --ignore-scripts --no-audi
 ''' } }
 
 [tasks."hooks:install"]
+description = "Git hooksを有効にする（Git 2.54以上が必要）"
 run = '''
 set -eu
 required="2.54.0"
@@ -35,10 +36,12 @@ fi
 '''
 
 [tasks.dev]
+description = "Workerをビルドし、ローカルで起動する"
 depends = ["build"]
 run = "wrangler dev"
 
 [tasks.check]
+description = "Goの整形とgo vetを検査する"
 run = '''
 set -eu
 unformatted="$(gofmt -l main.go internal)"
@@ -50,6 +53,7 @@ go vet ./...
 '''
 
 [tasks.build]
+description = "Go WASMとWorkers用JavaScriptを生成する"
 run = '''
 set -eu
 mkdir -p build
@@ -59,10 +63,12 @@ go build -trimpath -buildvcs=false -ldflags='-s -w' -o build/app.wasm .
 
 
 [tasks.test]
+description = "Go単体テストとWorker結合テストを実行する（事前にbuildが必要）"
 env = { GOOS = "", GOARCH = "" }
 run = "go test -count=1 -timeout=90s ./internal/..."
 
 [tasks.audit]
+description = "govulncheckでGo依存の脆弱性を検査する"
 run = '''
 set -eu
 mkdir -p build/tools
@@ -71,6 +77,7 @@ build/tools/govulncheck ./...
 '''
 
 [tasks."check:actions"]
+description = "GitHub Actionsの設定とlockfileを検査する"
 tools = { actionlint = "1.7.12", ghalint = "1.6.0", "aqua:zizmorcore/zizmor" = "1.31.1" }
 run = '''
 set -eu
@@ -83,4 +90,5 @@ fi
 '''
 
 [tasks."check:all"]
+description = "Git hooks用の全検査を実行する"
 run = [{ task = "check" }, { task = "build" }, { task = "test" }, { task = "audit" }, { task = "check:actions" }]

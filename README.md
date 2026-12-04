@@ -21,33 +21,10 @@ Discordの`/emoji`からテキストを入力し、128×128の透過PNGを生成
 - `/emoji`が表示されない場合は、自分の絵文字作成権限と、サーバー設定の連携サービスでコマンドの利用権限を確認してください。
 - 登録結果が通信障害などで不明になった場合は自動再送しません。サーバーの絵文字一覧を確認してください。
 
-## 開発者向けのセットアップ
+## 開発
 
-[DiscordとCloudflareの設定手順](docs/setup.md)を参照してください。ツールの導入と実行処理は[mise.toml](mise.toml)で管理します。Go・Node.js・Wranglerのバージョンと、公開から7日間の待機期間もここで指定します。
+[開発ガイド](CONTRIBUTING.md)を参照してください。
 
-miseでツールを導入した後、`hooks:install`でGit hooksを有効にします。Git 2.54以上とGitHub CLI、`gh-actions-lock`拡張が必要です。
+## ライセンス
 
-ローカルでは`.dev.vars.example`を元に認証情報を用意し、ローカルD1へスキーマを適用します。`dev`はGoをWASMへビルドし、ローカルのWorkersランタイムで起動します。
-
-| task | 用途 |
-| --- | --- |
-| `check` | Goの整形と静的検査 |
-| `build` | WASMとWorkers用JavaScriptの生成 |
-| `test` | Go単体テストとWorker結合テスト。事前に`build`を実行 |
-| `audit` | govulncheckによるGo依存の脆弱性検査 |
-| `check:actions` | GitHub Actionsの設定とlockfileの検査 |
-| `check:all` | Git hooks用の全検査 |
-
-pre-commitは`check`、pre-pushは`check:all`を実行します。GitHub Actionsではworkflowに検査の順序を記載します。結合テストは実際のWASMとテスト専用のローカルD1を使い、Discord APIはGoのHTTPサーバーへ差し替えます。
-
-## 実装と保存
-
-Cloudflare Workers上で[workers-go](https://github.com/syumai/workers-go)を使い、HTTP処理・署名検証・権限確認・画面構築・画像生成・D1保存・Discord REST呼び出しをGoで実装しています。Workers用JavaScriptはビルド時に生成します。画像アップロード、ステッカー、アニメーション、Activitiesは扱いません。
-
-D1には操作状態とプレビュー画像を保存します。revisionとstateを条件に更新し、別のWASMインスタンスから同時に操作されても二重登録を防ぎます。`migrations/0001_sessions.sql`はこのテーブルと期限のインデックスを作ります。
-
-## CIとライセンス
-
-Actionsはバージョンタグを使い、実行コミットを[actions.lock](.github/workflows/actions.lock)で固定します。[第三者ライセンス](THIRD_PARTY_NOTICES.md)も収録しています。
-
-本プロジェクトは[MITライセンス](LICENSE)で公開しています。依存ライブラリと同梱フォントには、それぞれのライセンスが適用されます。
+本プロジェクトは[MITライセンス](LICENSE)で公開しています。依存ライブラリと同梱フォントのライセンスは[第三者ライセンス](THIRD_PARTY_NOTICES.md)を参照してください。
