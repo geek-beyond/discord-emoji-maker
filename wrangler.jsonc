@@ -5,7 +5,7 @@
   "main": "build/worker.mjs",
   "compatibility_date": "2026-11-25",
   "build": {
-    "command": "mise run build:wasm",
+    "command": "mise run build",
   },
   "d1_databases": [
     {

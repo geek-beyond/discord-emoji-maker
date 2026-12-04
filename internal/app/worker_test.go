@@ -27,7 +27,7 @@ import (
 // Discord alone is replaced with an HTTP server; no Cloudflare account is used.
 func TestWorker(t *testing.T) {
 	if os.Getenv("WORKER_INTEGRATION") != "1" {
-		t.Skip("run mise run test:worker after building the Worker")
+		t.Skip("run the test task after building the Worker")
 	}
 	root, err := filepath.Abs("../..")
 	if err != nil {

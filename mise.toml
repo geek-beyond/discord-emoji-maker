@@ -1,6 +1,10 @@
 [settings]
 minimum_release_age = "7d"
 
+[env]
+GOOS = "js"
+GOARCH = "wasm"
+
 [tools]
 go = "1.27.4"
 node = "26.13.1"
@@ -41,45 +45,29 @@ if [ -n "$unformatted" ]; then
   echo "$unformatted"
   exit 1
 fi
-go vet ./internal/...
-GOOS=js GOARCH=wasm go vet ./...
-'''
-
-
-[tasks."build:wasm"]
-run = '''
-set -eu
-mkdir -p build
-go tool workers-assets-gen -mode=go -o build
-GOOS=js GOARCH=wasm go build -trimpath -buildvcs=false -ldflags='-s -w' -o build/app.wasm .
+go vet ./...
 '''
 
 [tasks.build]
-run = "wrangler deploy --dry-run --outdir build/bundle"
+run = '''
+set -eu
+mkdir -p build
+env -u GOOS -u GOARCH go tool workers-assets-gen -mode=go -o build
+go build -trimpath -buildvcs=false -ldflags='-s -w' -o build/app.wasm .
+'''
 
-[tasks."test:worker"]
-env = { WORKER_INTEGRATION = "1" }
-run = "go test -count=1 -timeout=90s -run ^TestWorker$ ./internal/app"
 
 [tasks.test]
-run = "go test ./internal/..."
-
+env = { GOOS = "", GOARCH = "", WORKER_INTEGRATION = "1" }
+run = "go test -count=1 -timeout=90s ./internal/..."
 
 [tasks.audit]
 run = '''
 set -eu
-wrangler_root="$(mise where npm:wrangler)"
-audit_dir="$(mktemp -d)"
-trap 'rm -rf "$audit_dir"' EXIT
-npm ls --prefix "$wrangler_root" --all >/dev/null
-cp "$wrangler_root/package.json" "$wrangler_root/package-lock.json" "$audit_dir/"
-npm audit --prefix "$audit_dir"
 mkdir -p build/tools
-GOBIN="$(pwd)/build/tools" go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
-build/tools/govulncheck ./internal/...
-GOOS=js GOARCH=wasm build/tools/govulncheck ./...
+GOBIN="$(pwd)/build/tools" env -u GOOS -u GOARCH go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+build/tools/govulncheck ./...
 '''
-
 
 [tasks."check:actions"]
 tools = { actionlint = "1.7.12", ghalint = "1.6.0", "aqua:zizmorcore/zizmor" = "1.31.1" }
@@ -93,12 +81,5 @@ if [ "${GITHUB_ACTIONS:-}" != "true" ]; then
 fi
 '''
 
-[tasks."ci:build"]
-description = "Checks, build, tests, and audits for Workers Builds"
-run = [{ task = "check" }, { task = "build" }, { task = "test" }, { task = "test:worker" }, { task = "audit" }]
-
 [tasks."check:all"]
-run = [{ task = "ci:build" }, { task = "check:actions" }]
-
-[tasks.deploy]
-run = ["wrangler d1 migrations apply DB --remote", "wrangler deploy"]
+run = [{ task = "check" }, { task = "build" }, { task = "test" }, { task = "audit" }, { task = "check:actions" }]

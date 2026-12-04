@@ -8,5 +8,5 @@
 - 秘密情報、Webhook URL、入力本文、HTTPクライアントのエラー文字列をログへ残さない。
 
 - 結合テストもこのパッケージの`*_test.go`へ置き、`tests/`ディレクトリを作らない。
-- Worker結合テストは`mise run test:worker`で起動する。実際のWASMとテスト専用のローカルD1を使い、Discord APIだけをGoのHTTPサーバーへ差し替える。
-- `mise run test`ではWorker結合テストを明示的にスキップする。テスト専用config・D1・認証情報を使い、実環境の設定を読み込まない。
+- Worker結合テストは`test` taskで起動する。実際のWASMとテスト専用のローカルD1を使い、Discord APIだけをGoのHTTPサーバーへ差し替える。
+- `test` taskではGo単体テストとWorker結合テストをまとめて実行する。テスト専用config・D1・認証情報を使い、実環境の設定を読み込まない。

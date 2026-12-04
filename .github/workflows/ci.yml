@@ -28,9 +28,7 @@ jobs:
         run: mise run check
       - name: Build Worker and Go WASM
         run: mise run build
-      - name: Test Worker integration
-        run: mise run test:worker
-      - name: Test Go bot, API, and renderer
+      - name: Test Go code and Worker integration
         run: mise run test
       - name: Audit dependencies
         run: mise run audit
