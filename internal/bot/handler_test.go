@@ -310,7 +310,7 @@ func TestWorker(t *testing.T) {
 	if _, kind, err := send(2, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "help", "type": 1}}}, "user", "0"); err != nil || kind != 4 {
 		t.Fatalf("help without create permission: type=%d err=%v", kind, err)
 	}
-	expect(2, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "create", "type": 1}}}, "user", 9)
+	expect(2, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "new", "type": 1}}}, "user", 9)
 	sid := expect(5, map[string]any{"custom_id": "create", "components": []any{
 		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "text", "value": "了解"}},
 		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "name", "value": "roger"}},

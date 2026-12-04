@@ -31,7 +31,7 @@ func Message(content string) map[string]any {
 func RenderCompleted(s Session, failure error) Completion {
 	if failure != nil {
 		s.State = "failed"
-		return Completion{Session: s, Response: Message(failure.Error() + "\n/emoji create で作り直してください。")}
+		return Completion{Session: s, Response: Message(failure.Error() + "\n/emoji new で作り直してください。")}
 	}
 	s.State = "ready"
 	return Completion{Session: s, Response: View(s), RetainImage: true, ShowImage: true}
@@ -39,7 +39,7 @@ func RenderCompleted(s Session, failure error) Completion {
 
 func RegistrationMissingImage(s Session) Completion {
 	s.State = "failed"
-	return Completion{Session: s, Response: Message("画像が見つかりません。/emoji create で作り直してください。")}
+	return Completion{Session: s, Response: Message("画像が見つかりません。/emoji new で作り直してください。")}
 }
 
 func RegistrationCompleted(s Session, emoji Emoji, failure error) Completion {

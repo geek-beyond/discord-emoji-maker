@@ -41,4 +41,4 @@ Workers Buildsのproduction branchはmain、非productionブランチの自動�
 
 API失敗時は60秒後に最大10回再試行します。重複イベントは同期済みなら書き込みません。再試行上限到達後はメッセージが破棄されるため、Workers Logsで失敗を確認し、原因解消後に本番ビルドを再実行します。
 
-初回配置後はDiscordで`/emoji create`と`/emoji help`の候補表示と実行を確認します。`help`は絵文字作成権限がないメンバーでも実行できることを確認します。
+初回配置後はDiscordで`/emoji new`と`/emoji help`の候補表示と実行を確認します。`help`は絵文字作成権限がないメンバーでも実行できることを確認します。
