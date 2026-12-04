@@ -24,7 +24,14 @@ miseでリポジトリの設定を信頼し、[mise.toml](../mise.toml)に指定
 
 **Installation**のGuild Installを有効にします。Scopesには`applications.commands`と`bot`、Bot権限にはCreate Expressionsを設定します。Install Linkを開き、利用するサーバーへ追加します。Privileged Gateway Intentsは不要です。
 
-DiscordのApplication Commands APIで`/emoji`をグローバル登録します。既存の別コマンドを削除せず、利用できる場所をサーバー内に制限し、既定権限をCreate Guild Expressionsに設定します。初回設定で登録済みなら再登録は不要です。
+DiscordのApplication Commands APIで、`emoji`をグローバル登録し、次のサブコマンドを追加します。どちらも種類はSubcommandで、引数は不要です。Guild Installとサーバー内での利用だけを有効にします。既存の`emoji`を個別に更新し、別のコマンドを削除しないでください。
+
+| サブコマンド | 説明 |
+| --- | --- |
+| `create` | テキストからサーバー絵文字を作成します |
+| `help` | 絵文字Botの使い方を表示します |
+
+既存環境ではサブコマンドのない`/emoji`を登録済みです。対応コードを配置してから、サブコマンドを含む定義へ更新します。`/emoji help`を全メンバーへ表示できるよう、`emoji`の既定のメンバー権限制限を解除してください。APIの更新では、以前の制限が残らないよう`default_member_permissions`を明示的に`null`へ変更します。`/emoji create`の実行権限はBot側で確認します。
 
 ## 3. CloudflareとD1を用意する
 
@@ -58,7 +65,7 @@ Workerの配置が完了したら、Discordの**General Information → Interact
 
 保存時の署名付きPINGで検証されます。保存できなければ、SecretsのApplication ID・Public KeyとURLを確認してください。稼働確認用の`/health`は正常時にstatusがokのJSONを返します。
 
-コマンドの既定権限はCreate Guild Expressionsです。管理権限だけを持つ利用者に表示されない場合は作成権限も付与するか、サーバーの連携サービスからコマンド権限を設定します。`/emoji`で入力・色指定・登録を確認してください。
+`/emoji create`で入力・色選択・登録を確認してください。`/emoji help`は絵文字作成権限がないメンバーでも案内を読めることを確認します。コマンドが表示されない場合は、サーバーの連携サービスからコマンドの利用権限を確認してください。
 
 ## 運用設定
 

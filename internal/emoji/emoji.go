@@ -21,6 +21,10 @@ type Component struct {
 	Components []Component `json:"components"`
 	Component  *Component  `json:"component"`
 }
+type CommandOption struct {
+	Name string `json:"name"`
+	Type int    `json:"type"`
+}
 type Interaction struct {
 	ApplicationID  string `json:"application_id"`
 	Token          string `json:"token"`
@@ -35,10 +39,11 @@ type Interaction struct {
 		Permissions string `json:"permissions"`
 	} `json:"member"`
 	Data struct {
-		Name       string      `json:"name"`
-		CustomID   string      `json:"custom_id"`
-		Values     []string    `json:"values"`
-		Components []Component `json:"components"`
+		Name       string          `json:"name"`
+		CustomID   string          `json:"custom_id"`
+		Values     []string        `json:"values"`
+		Components []Component     `json:"components"`
+		Options    []CommandOption `json:"options"`
 	} `json:"data"`
 }
 type Session struct {
@@ -64,6 +69,17 @@ type PaletteColor struct{ Name, Hex, Emoji string }
 var Palette = []PaletteColor{{"白", "#ffffff", "⬜"}, {"黒", "#111111", "⬛"}, {"赤", "#ef4444", "🟥"}, {"橙", "#f97316", "🟧"}, {"黄", "#facc15", "🟨"}, {"緑", "#22c55e", "🟩"}, {"水色", "#38bdf8", "🩵"}, {"青", "#3b82f6", "🟦"}, {"紫", "#a855f7", "🟪"}, {"桃", "#ec4899", "🩷"}}
 var emojiName = regexp.MustCompile(`^[A-Za-z0-9_]{2,32}$`)
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+const helpText = "**絵文字の作り方**\n" +
+	"1. サーバー内で `/emoji create` を実行します。\n" +
+	"2. テキストと絵文字名を入力して送信します。\n" +
+	"3. プレビューで文字色・縁色を選び、**サーバーに登録**を押します。縁色は「縁なし」も選べます。\n" +
+	"**編集**でテキストと絵文字名を変更でき、**キャンセル**で作成を中止できます。\n\n" +
+	"**入力のルール**\n" +
+	"テキストは改行を除いて30文字・最大3行、絵文字名は英数字・アンダースコアの2〜32文字です。\n" +
+	"2文字ずつ改行すれば、4文字を2行で配置できます。\n```\n了解\nです\n```\n" +
+	"プレビューは本人だけに表示され、操作期限は30分です。\n" +
+	"登録には利用者とBotの絵文字作成権限が必要です。`/emoji create` が見つからない場合は、権限とサーバー設定の連携サービスを確認してください。"
 
 func Verify(body []byte, publicKey, signature, timestamp string, now int64) bool {
 	key, e1 := hex.DecodeString(publicKey)
@@ -128,8 +144,6 @@ func Modal(s Session, id string) map[string]any {
 	fields := []map[string]any{
 		label("テキスト（30文字・最大3行）", "text", s.Text, 2, 32, true),
 		label("絵文字名（英数字・アンダースコア）", "name", s.Name, 1, 32, true),
-		label("文字色（#RRGGBB）", "color", s.Color, 1, 7, true),
-		label("縁色（空欄で縁なし）", "outline", s.Outline, 1, 7, false),
 	}
 	return map[string]any{"type": 9, "data": map[string]any{"title": "絵文字を編集", "custom_id": id, "components": fields}}
 }
@@ -138,8 +152,6 @@ func applyInputs(s *Session, components []Component) {
 	v := inputs(components)
 	s.Text = strings.ReplaceAll(v["text"], "\r\n", "\n")
 	s.Name = v["name"]
-	s.Color = strings.ToLower(strings.TrimSpace(v["color"]))
-	s.Outline = strings.ToLower(strings.TrimSpace(v["outline"]))
 }
 
 func ID(action string, s Session) string { return fmt.Sprintf("%s:%s:%d", action, s.ID, s.Revision) }
@@ -191,16 +203,24 @@ func Handle(i Interaction, current *Session, now int64) Result {
 		return Result{Response: map[string]any{"type": 1}}
 	}
 	if i.GuildID == "" {
-		return reply("サーバー内で /emoji を使ってください。")
+		return reply("サーバー内で /emoji create を使ってください。")
+	}
+	if i.Type == 2 {
+		if i.Data.Name != "emoji" || len(i.Data.Options) != 1 || i.Data.Options[0].Type != 1 || (i.Data.Options[0].Name != "create" && i.Data.Options[0].Name != "help") {
+			return reply("/emoji create で絵文字を作成し、/emoji help で使い方を確認できます。")
+		}
+		if i.Data.Options[0].Name == "help" {
+			return reply(helpText)
+		}
 	}
 	if !CanCreate(i.Member.Permissions) {
 		return reply("絵文字の作成・管理権限が必要です。")
 	}
-	if i.Type == 2 && i.Data.Name == "emoji" {
-		return Result{Response: Modal(Session{Color: "#111111", Outline: "#ffffff"}, "create")}
+	if i.Type == 2 {
+		return Result{Response: Modal(Session{}, "create")}
 	}
 	if i.Type == 5 && i.Data.CustomID == "create" {
-		s := Session{ID: i.ID, GuildID: i.GuildID, OwnerID: i.Member.User.ID, State: "rendering", Expires: now + 1800}
+		s := Session{ID: i.ID, GuildID: i.GuildID, OwnerID: i.Member.User.ID, State: "rendering", Expires: now + 1800, Color: "#111111", Outline: "#ffffff"}
 		applyInputs(&s, i.Data.Components)
 		if err := Validate(s); err != nil {
 			return reply(err.Error())
@@ -209,14 +229,14 @@ func Handle(i Interaction, current *Session, now int64) Result {
 	}
 	action, id, revision, err := ParseID(i.Data.CustomID)
 	if err != nil || current == nil || current.ID != id {
-		return reply("作成画面が見つかりません。/emoji で開き直してください。")
+		return reply("作成画面が見つかりません。/emoji create で開き直してください。")
 	}
 	s := *current
 	if s.GuildID != i.GuildID || s.OwnerID != i.Member.User.ID {
 		return reply("この作成画面は操作できません。")
 	}
 	if now >= s.Expires {
-		return reply("作成画面の有効期限が切れました。/emoji で開き直してください。")
+		return reply("作成画面の有効期限が切れました。/emoji create で開き直してください。")
 	}
 	if s.Revision != revision || s.State != "ready" {
 		return reply("古い操作、または処理中の操作です。最新のプレビューを確認してください。")

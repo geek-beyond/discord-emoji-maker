@@ -240,11 +240,11 @@ func TestWorker(t *testing.T) {
 	}
 	var sequence atomic.Int64
 	sequence.Store(100000000000000000)
-	send := func(kind int, data map[string]any, owner string) (string, int, error) {
+	send := func(kind int, data map[string]any, owner, permissions string) (string, int, error) {
 		id := strconv.FormatInt(sequence.Add(1), 10)
 		payload := map[string]any{
 			"id": id, "application_id": "123456789012345678", "type": kind, "guild_id": "guild", "token": "test-only-interaction", "app_permissions": "8796093022208",
-			"member": map[string]any{"user": map[string]string{"id": owner}, "permissions": "8796093022208"}, "data": data,
+			"member": map[string]any{"user": map[string]string{"id": owner}, "permissions": permissions}, "data": data,
 		}
 		raw, err := json.Marshal(payload)
 		if err != nil {
@@ -272,7 +272,7 @@ func TestWorker(t *testing.T) {
 	}
 	expect := func(kind int, data map[string]any, owner string, want int) string {
 		t.Helper()
-		id, got, err := send(kind, data, owner)
+		id, got, err := send(kind, data, owner, "8796093022208")
 		if err != nil || got != want {
 			t.Fatalf("interaction type=%d: got %d want %d, err=%v", kind, got, want, err)
 		}
@@ -304,12 +304,13 @@ func TestWorker(t *testing.T) {
 	if response.StatusCode != 401 {
 		t.Fatalf("unsigned interaction: %d", response.StatusCode)
 	}
-	expect(2, map[string]any{"name": "emoji"}, "user", 9)
+	if _, kind, err := send(2, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "help", "type": 1}}}, "user", "0"); err != nil || kind != 4 {
+		t.Fatalf("help without create permission: type=%d err=%v", kind, err)
+	}
+	expect(2, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "create", "type": 1}}}, "user", 9)
 	sid := expect(5, map[string]any{"custom_id": "create", "components": []any{
 		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "text", "value": "了解"}},
 		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "name", "value": "roger"}},
-		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "color", "value": "#111111"}},
-		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "outline", "value": "#ffffff"}},
 	}}, "user", 5)
 	first := preview()
 	expect(3, map[string]any{"custom_id": "register:" + sid + ":0"}, "other", 4)
@@ -320,7 +321,7 @@ func TestWorker(t *testing.T) {
 	updates := make(chan outcome, 2)
 	for range 2 {
 		go func() {
-			_, kind, err := send(3, map[string]any{"custom_id": "color:" + sid + ":0", "values": []string{"#ef4444"}}, "user")
+			_, kind, err := send(3, map[string]any{"custom_id": "color:" + sid + ":0", "values": []string{"#ef4444"}}, "user", "8796093022208")
 			updates <- outcome{kind, err}
 		}()
 	}
