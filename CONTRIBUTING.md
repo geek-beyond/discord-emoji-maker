@@ -32,8 +32,6 @@ CIも同じtaskを実行し、同一リポジトリ内のPRでは生成結果に
 
 自動コミットにはGitHub Actionsの`contents: write`、CIの再実行には`actions: write`を使用します。ブランチのルールセットでActionsからの書き込みが禁止されている場合は、`architecture` taskで更新してPRへ含めてください。
 
-CIの再実行には、`workflow_dispatch`を含むworkflowがデフォルトブランチに存在する必要があります。この仕組みは導入PRのマージ後に利用できます。
-
 ### Discord UIモック
 
 GitHub Actionsの専用jobでGoの生成ツールを実行し、応答JSONと生成画像を[Discord Components](https://discord-components.js.org/)で描画したHTMLを生成します。
