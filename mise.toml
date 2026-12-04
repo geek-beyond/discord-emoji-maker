@@ -7,8 +7,6 @@ CGO_ENABLED = "0"
 [tools]
 go = "1.27.4"
 node = "26.13.1"
-"go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint" = "2.15.0"
-"go:github.com/fe3dback/go-arch-lint" = "1.19.2"
 
 # GHSA-37g9-w4hg-h9qr: override Wrangler's transitive ws dependency.
 "npm:wrangler" = { version = "4.168.0", postinstall = { when = "always", run = '''
@@ -42,6 +40,7 @@ depends = ["build"]
 run = "wrangler dev"
 
 [tasks.check]
+tools = { "go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint" = "2.15.0", "go:github.com/fe3dback/go-arch-lint" = "1.19.2" }
 env = { GOOS = "js", GOARCH = "wasm" }
 description = "Goの整形・golangci-lint・依存構造を検査する"
 run = '''

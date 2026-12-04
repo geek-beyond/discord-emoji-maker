@@ -23,7 +23,9 @@ jobs:
         with:
           version: 2026.11.14
           minimum_release_age: 7d
-          cache: false
+          cache: true
+          cache_key_prefix: mise-v1-${{ github.job }}
+          cache_save_post: true
           install: true
       - &verify-actions-lock
         uses: github/gh-actions-lock@verify/v0.5.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
@@ -41,8 +43,7 @@ jobs:
       - *checkout
       - *setup-mise
       - *verify-actions-lock
-      - &build-worker
-        name: Build Worker and Go WASM
+      - name: Build Worker and Go WASM
         run: mise run build
       - name: Test Go code and Worker integration
         run: mise run test
@@ -74,16 +75,6 @@ jobs:
           path: build/ui-preview/index.html
           retention-days: 14
           if-no-files-found: error
-  build:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 3
-    permissions: *job-permissions
-    steps:
-      - *checkout
-      - *setup-mise
-      - *verify-actions-lock
-      - *build-worker
-
   preview-comment:
     name: Update UI preview comment
     needs: preview
