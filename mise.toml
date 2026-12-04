@@ -70,7 +70,7 @@ go build -trimpath -buildvcs=false -ldflags='-s -w' -o build/app.wasm .
 [tasks.test]
 description = "Go単体テストとWorker結合テストを実行する（事前にbuildが必要）"
 env = { GOOS = "", GOARCH = "" }
-run = "go test -count=1 -timeout=90s ./internal/... ./tools/ui-preview"
+run = "go test -count=1 -timeout=90s ./internal/..."
 
 [tasks.audit]
 env = { GOOS = "js", GOARCH = "wasm" }
@@ -97,15 +97,4 @@ fi
 
 [tasks."check:all"]
 description = "Git hooks用の全検査を実行する"
-run = [{ task = "check" }, { task = "build" }, { task = "test" }, { task = "audit" }, { task = "check:actions" }, { task = "ui:preview" }]
-
-[tasks."ui:preview"]
-description = "Discord応答JSONから静的HTMLモックを生成する"
-env = { GOOS = "", GOARCH = "" }
-tools = { "go:github.com/evanw/esbuild/cmd/esbuild" = "0.28.2" }
-run = '''
-set -eu
-npm install --prefix build/ui-deps --no-save --package-lock=false --min-release-age=7 --ignore-scripts --no-audit --no-fund @skyra/discord-components-core@4.0.2
-esbuild build/ui-deps/node_modules/@skyra/discord-components-core/dist/index.js --bundle --format=iife --minify --legal-comments=inline --outfile=build/ui-components.js
-UI_PREVIEW_RUNTIME="$PWD/build/ui-components.js" UI_PREVIEW_OUTPUT="$PWD/build/ui-preview/index.html" go test -count=1 ./tools/ui-preview -run "^TestUIPreview$"
-'''
+run = [{ task = "check" }, { task = "build" }, { task = "test" }, { task = "audit" }, { task = "check:actions" }]

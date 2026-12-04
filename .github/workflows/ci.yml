@@ -49,7 +49,14 @@ jobs:
       - name: Test Go code and Worker integration
         run: mise run test
       - name: Generate Discord UI preview
-        run: mise run ui:preview
+        env:
+          GOOS: ""
+          GOARCH: ""
+        run: | # zizmor: ignore[adhoc-packages] -- npm lockfiles are prohibited; version and minimum release age are specified.
+          set -eu
+          npm install --prefix build/ui-deps --no-save --package-lock=false --min-release-age=7 --ignore-scripts --no-audit --no-fund @skyra/discord-components-core@4.0.2
+          mise exec go:github.com/evanw/esbuild/cmd/esbuild@0.28.2 -- esbuild build/ui-deps/node_modules/@skyra/discord-components-core/dist/index.js --bundle --format=iife --minify --legal-comments=inline --outfile=build/ui-components.js
+          UI_PREVIEW_RUNTIME="$PWD/build/ui-components.js" UI_PREVIEW_OUTPUT="$PWD/build/ui-preview/index.html" go test -count=1 ./tools/ui-preview -run "^TestUIPreview$"
       - name: Upload Discord UI preview
         id: preview-artifact
         uses: actions/upload-artifact@v7.0.2 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
