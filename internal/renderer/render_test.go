@@ -41,8 +41,8 @@ func TestRender(t *testing.T) {
 						t.Fatal(img.Bounds())
 					}
 					seenRed := false
-					for y := 0; y < 128; y++ {
-						for x := 0; x < 128; x++ {
+					for y := range 128 {
+						for x := range 128 {
 							red, green, blue, alpha := img.At(x, y).RGBA()
 							if alpha != 0 && (x < 3 || x > 124 || y < 3 || y > 124) {
 								t.Fatalf("clipped padding %q at %d,%d", text, x, y)

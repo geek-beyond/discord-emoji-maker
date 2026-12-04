@@ -115,8 +115,8 @@ func (r *Renderer) Render(s bot.Session) ([]byte, error) {
 	dst := image.NewNRGBA(mask.Bounds())
 	if s.Outline != "" {
 		outline := image.NewAlpha(mask.Bounds())
-		for y := 0; y < 128; y++ {
-			for x := 0; x < 128; x++ {
+		for y := range 128 {
+			for x := range 128 {
 				var alpha uint8
 				for dy := -2; dy <= 2; dy++ {
 					for dx := -2; dx <= 2; dx++ {

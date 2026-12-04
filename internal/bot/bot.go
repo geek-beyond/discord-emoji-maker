@@ -86,7 +86,7 @@ func Validate(s Session) error {
 	if strings.TrimSpace(s.Text) == "" || utf8.RuneCountInString(strings.ReplaceAll(s.Text, "\n", "")) > 30 || len(strings.Split(s.Text, "\n")) > 3 {
 		return errors.New("テキストは空欄にせず、合計30文字・最大3行にしてください。")
 	}
-	for _, line := range strings.Split(s.Text, "\n") {
+	for line := range strings.SplitSeq(s.Text, "\n") {
 		if strings.TrimSpace(line) == "" {
 			return errors.New("空の行は使えません。")
 		}
