@@ -1,6 +1,18 @@
 # DiscordとCloudflareのセットアップ
 
-このリポジトリの初回設定では、Discordの3項目のSecret登録、`/emoji`のグローバル登録、D1とWorkerの配置まで済んでいます。`.dev.vars`は削除済みです。以下は再セットアップ用の手順です。
+このリポジトリの初回設定では、Discordの3項目のSecret登録、`/emoji`のグローバル登録、D1とWorkerの配置まで済んでいます。`.dev.vars`は削除済みです。最新コードの配置はWorkers Buildsから実施します。以下は再セットアップ用の手順です。
+
+## 事前準備
+
+リポジトリのルートで実行します。miseがGo・Node.js・Wranglerを導入し、Git hooksを有効にします。
+
+```sh
+mise trust
+mise install
+mise run init
+```
+
+Goは1.27.4、Node.jsは26.13.1、Wranglerは4.168.0を使います。検査は`mise run check:all`、ローカル起動は`mise run dev`です。
 
 ## 1. Discordアプリを作る
 
@@ -29,8 +41,8 @@ mise run register --guild=サーバーID
 ## 3. CloudflareとD1を用意する
 
 ```sh
-npm exec -- wrangler login
-npm exec -- wrangler d1 create discord-emoji-maker
+mise exec -- wrangler login
+mise exec -- wrangler d1 create discord-emoji-maker
 ```
 
 表示された`database_id`を`wrangler.jsonc`のD1設定へ追加します。新しいCloudflareアカウントへ配置する場合は、既存のIDを新しいDBのIDに置き換えてください。
@@ -38,19 +50,43 @@ npm exec -- wrangler d1 create discord-emoji-maker
 Cloudflareダッシュボードで`discord-emoji-maker`という名前のWorkerを作成します。最初はHello Worldで構いません。
 
 ```sh
-npm exec -- wrangler secret bulk .dev.vars
-npm exec -- wrangler secret list --format json
+mise exec -- wrangler secret bulk .dev.vars
+mise exec -- wrangler secret list --format json
 ```
 
 登録と一覧取得が成功し、3項目の名前がそろっていることを確認してから`rm .dev.vars`で削除します。失敗した場合はファイルを残します。Runtime Secretsなので、Build variablesへの登録は不要です。
 
-## 4. Workerを配置し、DiscordのEndpointを設定する
+## 4. Workers Buildsへ接続する
+
+PRをmainへマージした後、既存Workerの**Settings → Builds**で`geek-beyond/discord-emoji-maker`を接続します。
+
+| 項目 | 設定 |
+| --- | --- |
+| Production branch | `main` |
+| Root directory | `/` |
+| Build command | 下記のコマンド |
+| Deploy command | `PATH="$HOME/.local/bin:$PATH" mise run deploy` |
+
+Build commandには次を設定します。miseのバージョンを固定して導入し、プロジェクトのツールと検査を実行します。
 
 ```sh
-mise run deploy
+curl -fsSL https://mise.run -o /tmp/install-mise.sh
+MISE_VERSION=v2026.11.14 sh /tmp/install-mise.sh
+export PATH="$HOME/.local/bin:$PATH"
+mise trust
+mise install
+mise run ci:build
 ```
 
-D1のmigration適用後にWorkerを配置します。この環境のURLは`https://discord-emoji-maker.gtms.workers.dev`です。`/health`は`{"status":"ok"}`を返します。
+miseのインストーラーは配布バイナリのチェックサムを検証します。Go・Node.js・Wranglerのバージョンは`mise.toml`から取得するため、`GO_VERSION`・`NODE_VERSION`のBuild variablesは不要です。パッケージマネージャーのインストールコマンドも設定しません。
+
+Wranglerの間接依存`ws`は、導入後に修正版8.23.0へ固定します。`mise run audit`でWranglerの実際のインストール内容とGoの依存を監査します。監査用のnpmファイルは一時ディレクトリに作り、処理後に削除します。
+
+非productionブランチの自動配置は無効にします。別のD1・Discordアプリを用意した後で有効にしてください。mainへのpushで確認・migration・配置が実行され、コマンド登録は別操作です。
+
+## 5. DiscordのEndpointを設定する
+
+Workers BuildsでD1のmigrationとWorkerの配置が完了したら設定します。この環境のURLは`https://discord-emoji-maker.gtms.workers.dev`です。`/health`は`{"status":"ok"}`を返します。
 
 Discordの**General Information → Interactions Endpoint URL**に設定します。
 
@@ -61,24 +97,6 @@ https://discord-emoji-maker.gtms.workers.dev/interactions
 別アカウントへ配置した場合は、自分のworkers.devサブドメインに置き換えます。保存時の署名付きPINGで検証されます。保存できなければ、SecretのApplication ID・Public KeyとURLを確認してください。
 
 コマンドの既定権限は`CREATE_GUILD_EXPRESSIONS`です。管理権限だけを持つ利用者に表示されない場合は作成権限も付与するか、サーバーの連携サービスからコマンド権限を設定します。`/emoji`で入力・色指定・登録を確認してください。
-
-## 5. Workers Buildsへ接続する
-
-PRをmainへマージした後、既存Workerの**Settings → Builds**で`geek-beyond/discord-emoji-maker`を接続します。
-
-| 項目 | 設定 |
-| --- | --- |
-| Production branch | `main` |
-| Root directory | `/` |
-| Build command | `npm exec -- mise run ci:build` |
-| Deploy command | `npm exec -- mise run deploy` |
-| Build variable: NODE_VERSION | `26.13.1` |
-| Build variable: GO_VERSION | `1.27.4` |
-| npm | Node.js同梱の`11.20.0` |
-
-インストールコマンドを指定する場合は`npm ci`を使います。Workers Buildsでもmiseを使えるよう、OS別のCLIをpackage-lock.jsonで固定しています。初回にmiseが必要なツールをそろえます。
-
-非productionブランチの自動配置は無効にします。別のD1・Discordアプリを用意した後で有効にしてください。mainへのpushで確認・migration・配置が実行され、コマンド登録は別操作です。
 
 ## 運用設定
 

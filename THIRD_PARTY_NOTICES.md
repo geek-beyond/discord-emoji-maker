@@ -2,7 +2,7 @@
 
 - `internal/renderer/assets/NotoSansJP-Bold.otf` is Noto Sans CJK JP Bold, distributed by the Noto CJK project under the SIL Open Font License 1.1. See `internal/renderer/assets/OFL.txt` and https://github.com/notofonts/noto-cjk.
 - `build/wasm_exec.js` is the Go runtime support file, distributed under the BSD 3-Clause license. The license text is included below; the generated runtime retains its source header.
-- Go dependencies and JavaScript development dependencies retain their upstream licenses. Their exact versions are recorded in `go.sum` and `package-lock.json`.
+- Go dependencies retain their upstream licenses; their versions and checksums are recorded in `go.mod` and `go.sum`. Wrangler and Node.js are managed by `mise.toml` and retain their upstream licenses.
 
 ## Go runtime license
 

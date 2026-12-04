@@ -24,7 +24,6 @@ jobs:
           cache: false
           install: true
       - uses: github/gh-actions-lock@verify/v0.5.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
-      - run: npm ci
       - name: Check Go formatting and vet
         run: mise run check:go
       - name: Build Worker and Go WASM

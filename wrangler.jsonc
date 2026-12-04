@@ -1,12 +1,11 @@
 {
-  "$schema": "./node_modules/wrangler/config-schema.json",
   "name": "discord-emoji-maker",
   "workers_dev": true,
   "preview_urls": false,
   "main": "build/worker.mjs",
   "compatibility_date": "2026-11-25",
   "build": {
-    "command": "npm exec -- mise run build:wasm",
+    "command": "mise run build:wasm",
   },
   "d1_databases": [
     {

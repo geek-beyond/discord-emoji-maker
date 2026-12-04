@@ -1,4 +1,4 @@
-package integration
+package app_test
 
 import (
 	"bytes"
@@ -29,7 +29,7 @@ func TestWorker(t *testing.T) {
 	if os.Getenv("WORKER_INTEGRATION") != "1" {
 		t.Skip("run mise run test:worker after building the Worker")
 	}
-	root, err := filepath.Abs("..")
+	root, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -131,9 +131,12 @@ func TestWorker(t *testing.T) {
 	if err := os.WriteFile(config, data, 0600); err != nil {
 		t.Fatal(err)
 	}
-	wrangler := filepath.Join(root, "node_modules", "wrangler", "bin", "wrangler.js")
+	wrangler, err := exec.LookPath("wrangler")
+	if err != nil {
+		t.Fatal("Wrangler is required; run mise install")
+	}
 	command := func(ctx context.Context, args ...string) *exec.Cmd {
-		cmd := exec.CommandContext(ctx, "node", append([]string{wrangler}, args...)...)
+		cmd := exec.CommandContext(ctx, wrangler, args...)
 		cmd.Dir = directory
 		// Local tests must never inherit the application's real credentials.
 		for _, entry := range os.Environ() {

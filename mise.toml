@@ -1,4 +1,21 @@
+[settings]
+minimum_release_age = "7d"
+
+[env]
+npm_config_min_release_age = "7"
+npm_config_ignore_scripts = "true"
+
 [tools]
+# GHSA-37g9-w4hg-h9qr: override Wrangler's transitive ws dependency.
+"npm:wrangler" = { version = "4.168.0", postinstall = { when = "always", run = '''
+set -eu
+tool_root="${MISE_TOOL_INSTALL_PATH:?}"
+if [ ! -f "$tool_root/package-lock.json" ]; then
+  rm -rf "$tool_root/node_modules"
+fi
+npm pkg set overrides.ws=8.23.0 --prefix "$tool_root"
+npm install --prefix "$tool_root" --ignore-scripts --no-audit
+''' } }
 node = "26.13.1"
 go = "1.27.4"
 
@@ -7,7 +24,7 @@ description = "Install dependencies and enable Git hooks"
 run = [{ task = "install" }, { task = "hooks:install" }]
 
 [tasks.install]
-run = "npm ci"
+run = "mise install"
 
 [tasks."hooks:install"]
 run = '''
@@ -24,12 +41,12 @@ fi
 '''
 
 [tasks.dev]
-run = "npm run dev"
+run = "wrangler dev"
 
 [tasks."check:go"]
 run = '''
 set -eu
-unformatted="$(gofmt -l cmd internal tests)"
+unformatted="$(gofmt -l cmd internal)"
 if [ -n "$unformatted" ]; then
   echo "$unformatted"
   exit 1
@@ -50,11 +67,11 @@ GOOS=js GOARCH=wasm go build -trimpath -buildvcs=false -ldflags='-s -w' -o build
 '''
 
 [tasks.build]
-run = "npm run build"
+run = "wrangler deploy --dry-run --outdir build/bundle"
 
 [tasks."test:worker"]
 env = { WORKER_INTEGRATION = "1" }
-run = "go test -count=1 -timeout=90s ./tests"
+run = "go test -count=1 -timeout=90s -run ^TestWorker$ ./internal/app"
 
 [tasks."test:go"]
 run = "go test ./..."
@@ -63,7 +80,15 @@ run = "go test ./..."
 run = [{ task = "build" }, { task = "test:worker" }, { task = "test:go" }]
 
 [tasks."audit:npm"]
-run = "npm run audit"
+run = '''
+set -eu
+wrangler_root="$(mise where npm:wrangler)"
+audit_dir="$(mktemp -d)"
+trap 'rm -rf "$audit_dir"' EXIT
+npm ls --prefix "$wrangler_root" --all >/dev/null
+cp "$wrangler_root/package.json" "$wrangler_root/package-lock.json" "$audit_dir/"
+npm audit --prefix "$audit_dir"
+'''
 
 [tasks."audit:go"]
 run = '''
@@ -97,7 +122,7 @@ run = [{ task = "check" }, { task = "test" }, { task = "audit" }]
 run = [{ task = "ci:build" }, { task = "check:actions" }]
 
 [tasks.deploy]
-run = "npm run deploy"
+run = ["wrangler d1 migrations apply DB --remote", "wrangler deploy"]
 
 [tasks.register]
 run = '''node --env-file-if-exists=.dev.vars --input-type=module -e 'import {spawnSync} from "node:child_process"; const result=spawnSync("go",["run","./cmd/register",...process.argv.slice(1)],{stdio:"inherit"}); process.exit(result.status??1)' --'''
