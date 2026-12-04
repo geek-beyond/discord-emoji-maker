@@ -51,7 +51,7 @@ func TestRenderRejectsInvalidInput(t *testing.T) {
 	}
 }
 
-func TestValidateGlyphs(t *testing.T) {
+func Test_validateGlyphs(t *testing.T) {
 	r := newTestRenderer(t)
 	for _, tc := range []struct {
 		name, text string
@@ -70,7 +70,7 @@ func TestValidateGlyphs(t *testing.T) {
 	}
 }
 
-func TestTextMask(t *testing.T) {
+func Test_drawTextMask(t *testing.T) {
 	r := newTestRenderer(t)
 	for _, tc := range []struct{ name, text string }{
 		{"Japanese", "了解"},
@@ -108,7 +108,7 @@ func TestTextMask(t *testing.T) {
 	}
 }
 
-func TestColorizeMask(t *testing.T) {
+func Test_colorizeMask(t *testing.T) {
 	mask := image.NewAlpha(image.Rect(0, 0, 128, 128))
 	mask.SetAlpha(64, 64, color.Alpha{A: 255})
 	for _, tc := range []struct {
@@ -137,7 +137,7 @@ func TestColorizeMask(t *testing.T) {
 	}
 }
 
-func TestDrawOutlineMask(t *testing.T) {
+func Test_drawOutlineMask(t *testing.T) {
 	mask := image.NewAlpha(image.Rect(0, 0, 128, 128))
 	mask.SetAlpha(0, 0, color.Alpha{A: 128})
 	outline := drawOutlineMask(mask)
