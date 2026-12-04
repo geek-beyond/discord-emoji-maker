@@ -27,6 +27,6 @@ Actionsはバージョンタグを使い、実行コミットを[actions.lock](.
 GitHub Actionsの専用jobでGoの生成ツールを実行し、応答JSONと生成画像を[Discord Components](https://discord-components.js.org/)で描画したHTMLを生成します。
 Goの生成コードとHTMLテンプレートは`tools/ui-preview/`に置いています。出力先は`build/ui-preview/index.html`です。ブラウザで開いて表示を確認できます。
 
-GitHub ActionsではCI実行画面のArtifactsから`discord-ui-preview`をダウンロードし、展開した`index.html`を開きます。保存期間は14日です。描画ライブラリと画像はHTMLに埋め込まれており、閲覧時のネット接続は不要です。フォームは「開く」から表示できます。入力や選択欄を操作してもBotの処理は実行されません。非公式ライブラリによる再現のため、Discord実機の表示とは差があります。
+GitHub ActionsではCI実行画面のArtifactsから`index.html`をダウンロードし、そのままブラウザで開きます。保存期間は14日です。描画ライブラリと画像はHTMLに埋め込まれており、閲覧時のネット接続は不要です。フォームは「開く」から表示できます。入力や選択欄を操作してもBotの処理は実行されません。非公式ライブラリによる再現のため、Discord実機の表示とは差があります。
 
 同じリポジトリ内のPRでは、CIがダウンロードリンクをstickyコメントとして投稿し、更新のたびに同じコメントを上書きします。forkとDependabotのPRではコメントせず、ActionsのArtifactsから確認します。
