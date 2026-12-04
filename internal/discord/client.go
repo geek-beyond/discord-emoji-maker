@@ -1,4 +1,4 @@
-package app
+package discord
 
 import (
 	"bytes"
@@ -14,12 +14,12 @@ import (
 	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
 )
 
-type Discord struct {
+type Client struct {
 	Client            *http.Client
 	BaseURL, BotToken string
 }
 
-func (d Discord) request(ctx context.Context, method, path, contentType, auth string, body io.Reader) ([]byte, error) {
+func (d Client) request(ctx context.Context, method, path, contentType, auth string, body io.Reader) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, method, d.BaseURL+path, body)
 	if err != nil {
 		return nil, &bot.DiscordError{Uncertain: true}
@@ -47,7 +47,7 @@ func (d Discord) request(ctx context.Context, method, path, contentType, auth st
 	return data, nil
 }
 
-func (d Discord) Create(ctx context.Context, session bot.Session, png string) (bot.Emoji, error) {
+func (d Client) Create(ctx context.Context, session bot.Session, png string) (bot.Emoji, error) {
 	body, _ := json.Marshal(map[string]string{"name": session.Name, "image": "data:image/png;base64," + png})
 	data, err := d.request(ctx, "POST", "/guilds/"+url.PathEscape(session.GuildID)+"/emojis", "application/json", "Bot "+d.BotToken, bytes.NewReader(body))
 	if err != nil {
@@ -60,7 +60,7 @@ func (d Discord) Create(ctx context.Context, session bot.Session, png string) (b
 	return emoji, nil
 }
 
-func (d Discord) Edit(ctx context.Context, i bot.Interaction, data map[string]any, png []byte) error {
+func (d Client) Edit(ctx context.Context, i bot.Interaction, data map[string]any, png []byte) error {
 	data["allowed_mentions"] = map[string]any{"parse": []string{}}
 	data["attachments"] = []any{}
 	body, contentType, err := encodeMessage(data, png)

@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
+	"github.com/geek-beyond/discord-emoji-maker/internal/discord"
 )
 
 func TestHTTPGuards(t *testing.T) {
@@ -111,7 +112,7 @@ func TestRegistrationState(t *testing.T) {
 			defer server.Close()
 			session := bot.Session{State: "registering"}
 			store := &effectStore{session: session, fail: tc.failStore}
-			h := Handler{Store: store, Discord: Discord{Client: server.Client(), BaseURL: server.URL}}
+			h := Handler{Store: store, Discord: discord.Client{Client: server.Client(), BaseURL: server.URL}}
 			err := h.effect(context.Background(), bot.Interaction{}, bot.Result{Action: "register", Session: &session}, "cG5n")
 			if store.session.State != tc.state || store.finishes != 1 || creates != 1 {
 				t.Fatalf("state=%s writes=%d creates=%d", store.session.State, store.finishes, creates)
@@ -134,7 +135,7 @@ func TestRenderFailureStopsSession(t *testing.T) {
 	}))
 	defer server.Close()
 	store := &effectStore{}
-	h := Handler{Store: store, Discord: Discord{Client: server.Client(), BaseURL: server.URL}, Render: func(bot.Session) ([]byte, error) { return nil, errors.New("missing glyph") }}
+	h := Handler{Store: store, Discord: discord.Client{Client: server.Client(), BaseURL: server.URL}, Render: func(bot.Session) ([]byte, error) { return nil, errors.New("missing glyph") }}
 	err := h.effect(context.Background(), bot.Interaction{}, bot.Result{Action: "render", Session: &bot.Session{}}, "")
 	if err != nil || store.session.State != "failed" {
 		t.Fatalf("state=%s err=%v", store.session.State, err)
@@ -389,6 +390,8 @@ func TestWorker(t *testing.T) {
 	sid := expect(5, map[string]any{"custom_id": "create", "components": []any{
 		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "text", "value": "了解"}},
 		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "name", "value": "roger"}},
+		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "color", "value": "#111111"}},
+		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "outline", "value": "#ffffff"}},
 	}}, "user", 5)
 	first := preview()
 	expect(3, map[string]any{"custom_id": "register:" + sid + ":0"}, "other", 4)

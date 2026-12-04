@@ -1,4 +1,4 @@
-package app
+package discord
 
 import (
 	"context"
@@ -14,19 +14,20 @@ import (
 
 func TestRegistrationFailures(t *testing.T) {
 	for _, tc := range []struct {
-		name          string
-		status        int
-		body, content string
-		uncertain     bool
+		name      string
+		status    int
+		body      string
+		code      int
+		uncertain bool
 	}{
-		{"permissions", 403, `{}`, "権限", false},
-		{"full", 400, `{"code":30008}`, "いっぱい", false},
-		{"rate limit", 429, `{}`, "制限", false},
-		{"authentication", 401, `{}`, "認証", false},
-		{"other client error", 400, `{}`, "入力", false},
-		{"server error", 503, `{}`, "確認できません", true},
-		{"malformed success", 200, `{}`, "確認できません", true},
-		{"invalid JSON", 200, `invalid`, "確認できません", true},
+		{"permissions", 403, `{}`, 0, false},
+		{"full", 400, `{"code":30008}`, 30008, false},
+		{"rate limit", 429, `{}`, 0, false},
+		{"authentication", 401, `{}`, 0, false},
+		{"other client error", 400, `{}`, 0, false},
+		{"server error", 503, `{}`, 0, true},
+		{"malformed success", 200, `{}`, 0, true},
+		{"invalid JSON", 200, `invalid`, 0, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -37,16 +38,17 @@ func TestRegistrationFailures(t *testing.T) {
 				_, _ = io.WriteString(w, tc.body)
 			}))
 			defer server.Close()
-			d := Discord{Client: server.Client(), BaseURL: server.URL, BotToken: "test-token"}
+			d := Client{Client: server.Client(), BaseURL: server.URL, BotToken: "test-token"}
 			_, err := d.Create(context.Background(), bot.Session{GuildID: "guild", Name: "test"}, "image")
 			if err == nil {
 				t.Fatal("expected failure")
 			}
-			result := bot.RegistrationCompleted(bot.Session{}, bot.Emoji{}, err)
-			content := result.Response["content"].(string)
-			uncertain := result.Session.State == "unknown"
-			if uncertain != tc.uncertain || !strings.Contains(content, tc.content) {
-				t.Fatalf("%q uncertain=%v", content, uncertain)
+			var failure *bot.DiscordError
+			if !errors.As(err, &failure) || failure.Uncertain != tc.uncertain || failure.Code != tc.code {
+				t.Fatalf("unexpected failure: %+v", err)
+			}
+			if tc.status >= 400 && failure.Status != tc.status {
+				t.Fatalf("status=%d, want %d", failure.Status, tc.status)
 			}
 		})
 	}
@@ -54,7 +56,7 @@ func TestRegistrationFailures(t *testing.T) {
 func TestNetworkFailureIsUncertain(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	d := Discord{Client: http.DefaultClient, BaseURL: "https://discord.invalid"}
+	d := Client{Client: http.DefaultClient, BaseURL: "https://discord.invalid"}
 	_, err := d.Create(ctx, bot.Session{}, "png")
 	var failure *bot.DiscordError
 	if !errors.As(err, &failure) || !failure.Uncertain {
@@ -84,7 +86,7 @@ func TestEditMultipart(t *testing.T) {
 		w.WriteHeader(200)
 	}))
 	defer server.Close()
-	d := Discord{Client: server.Client(), BaseURL: server.URL}
+	d := Client{Client: server.Client(), BaseURL: server.URL}
 	if err := d.Edit(context.Background(), bot.Interaction{ApplicationID: "app", Token: "token"}, bot.Message("preview"), []byte("png")); err != nil {
 		t.Fatal(err)
 	}

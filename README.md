@@ -36,3 +36,5 @@ D1には操作状態とプレビュー画像を保存します。revisionとstat
 ## CIとライセンス
 
 Actionsはバージョンタグを使い、実行コミットを[actions.lock](.github/workflows/actions.lock)で固定します。[第三者ライセンス](THIRD_PARTY_NOTICES.md)も収録しています。
+
+本プロジェクトは[MITライセンス](LICENSE)で公開しています。依存ライブラリと同梱フォントには、それぞれのライセンスが適用されます。

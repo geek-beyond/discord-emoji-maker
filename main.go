@@ -8,6 +8,7 @@ import (
 
 	"github.com/geek-beyond/discord-emoji-maker/internal/app"
 	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
+	"github.com/geek-beyond/discord-emoji-maker/internal/discord"
 	"github.com/geek-beyond/discord-emoji-maker/internal/renderer"
 	"github.com/syumai/workers-go"
 	"github.com/syumai/workers-go/cloudflare"
@@ -46,7 +47,7 @@ func main() {
 		ApplicationID: cloudflare.Getenv("DISCORD_APPLICATION_ID"),
 		PublicKey:     cloudflare.Getenv("DISCORD_PUBLIC_KEY"),
 		Store:         store,
-		Discord:       app.Discord{Client: client, BaseURL: apiURL, BotToken: cloudflare.Getenv("DISCORD_BOT_TOKEN")},
+		Discord:       discord.Client{Client: client, BaseURL: apiURL, BotToken: cloudflare.Getenv("DISCORD_BOT_TOKEN")},
 		Render:        render, Background: cloudflare.WaitUntil,
 	})
 	workers.Ready()

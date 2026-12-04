@@ -123,7 +123,7 @@ func TestOpenAndCreate(t *testing.T) {
 		t.Fatal(r)
 	}
 	i = interaction(5, "create")
-	i.Data.Components = []Component{{Type: 18, Component: &Component{CustomID: "text", Value: "了解"}}, {Type: 18, Component: &Component{CustomID: "name", Value: "roger"}}}
+	i.Data.Components = []Component{{Type: 18, Component: &Component{CustomID: "text", Value: "了解"}}, {Type: 18, Component: &Component{CustomID: "name", Value: "roger"}}, {Type: 18, Component: &Component{CustomID: "color", Value: "#111111"}}, {Type: 18, Component: &Component{CustomID: "outline", Value: "#ffffff"}}}
 	r = Handle(i, nil, 1000)
 	if r.Action != "render" || r.Session.OwnerID != "user" || r.ExpectedRevision != -1 || r.Response["type"] != 5 {
 		t.Fatal(r)
@@ -180,8 +180,8 @@ func TestTransitions(t *testing.T) {
 	if Handle(i, &s, 1000).Action != "" {
 		t.Fatal("forged palette value")
 	}
-	i = interaction(5, "hex-submit:123:0")
-	i.Data.Components = []Component{{CustomID: "color", Value: "#FF0011"}, {CustomID: "outline", Value: ""}}
+	i = interaction(5, "edit-submit:123:0")
+	i.Data.Components = []Component{{CustomID: "text", Value: "了解"}, {CustomID: "name", Value: "roger"}, {CustomID: "color", Value: "#FF0011"}, {CustomID: "outline", Value: ""}}
 	r = Handle(i, &s, 1000)
 	if r.Session == nil || r.Session.Color != "#ff0011" || r.Session.Outline != "" {
 		t.Fatal(r)
@@ -195,9 +195,83 @@ func TestTransitions(t *testing.T) {
 func TestPreviewControls(t *testing.T) {
 	s := valid()
 	data, _ := json.Marshal(View(s))
-	for _, value := range []string{"attachment://emoji.png", "register:123:0", "color:123:0", "outline:123:0", "hex:123:0"} {
+	for _, value := range []string{"attachment://emoji.png", "register:123:0", "color:123:0", "outline:123:0", "edit:123:0"} {
 		if !strings.Contains(string(data), value) {
 			t.Fatal(value)
 		}
+	}
+	if strings.Contains(string(data), "hex:") {
+		t.Fatal("separate color modal remains in preview")
+	}
+}
+
+func TestModalFields(t *testing.T) {
+	create := interaction(2, "")
+	create.Data.Name = "emoji"
+	for _, tc := range []struct {
+		name    string
+		i       Interaction
+		current *Session
+		want    map[string]string
+	}{
+		{"create", create, nil, map[string]string{"text": "", "name": "", "color": "#111111", "outline": "#ffffff"}},
+		{"edit", interaction(3, "edit:123:0"), &Session{ID: "123", GuildID: "guild", OwnerID: "user", State: "ready", Expires: 2000, Text: "変更前", Name: "before", Color: "#123456", Outline: ""}, map[string]string{"text": "変更前", "name": "before", "color": "#123456", "outline": ""}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			result := Handle(tc.i, tc.current, 1000)
+			if result.Response["type"] != 9 || result.Action != "" {
+				t.Fatalf("expected modal without state change: %+v", result)
+			}
+			data := result.Response["data"].(map[string]any)
+			fields := data["components"].([]map[string]any)
+			if len(fields) != 4 {
+				t.Fatalf("fields=%d, want 4", len(fields))
+			}
+			for _, field := range fields {
+				input := field["component"].(map[string]any)
+				id := input["custom_id"].(string)
+				want, ok := tc.want[id]
+				if !ok || input["value"] != want || input["required"] != (id != "outline") {
+					t.Fatalf("unexpected input: %v", input)
+				}
+			}
+		})
+	}
+}
+
+func TestCombinedModalSubmission(t *testing.T) {
+	current := valid()
+	for _, tc := range []struct {
+		name, customID, color string
+		current               *Session
+		wantResponse          int
+	}{
+		{"create", "create", "#ABCDEF", nil, 5},
+		{"edit", "edit-submit:123:0", "#ABCDEF", &current, 6},
+		{"invalid create color", "create", "invalid", nil, 4},
+		{"invalid edit color", "edit-submit:123:0", "invalid", &current, 4},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			i := interaction(5, tc.customID)
+			i.Data.Components = []Component{
+				{Component: &Component{CustomID: "text", Value: "変\r\n更"}},
+				{Component: &Component{CustomID: "name", Value: "updated"}},
+				{Component: &Component{CustomID: "color", Value: tc.color}},
+				{Component: &Component{CustomID: "outline", Value: ""}},
+			}
+			result := Handle(i, tc.current, 1000)
+			if result.Response["type"] != tc.wantResponse {
+				t.Fatalf("unexpected response: %+v", result)
+			}
+			if tc.wantResponse == 4 {
+				if result.Action != "" || result.Session != nil {
+					t.Fatal("invalid input changed the session")
+				}
+				return
+			}
+			if result.Action != "render" || result.Session == nil || result.Session.Text != "変\n更" || result.Session.Name != "updated" || result.Session.Color != "#abcdef" || result.Session.Outline != "" {
+				t.Fatalf("combined fields were not applied: %+v", result)
+			}
+		})
 	}
 }

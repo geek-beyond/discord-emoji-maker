@@ -124,15 +124,24 @@ func inputs(components []Component) map[string]string {
 func label(title, id, value string, style, max int, required bool) map[string]any {
 	return map[string]any{"type": 18, "label": title, "component": map[string]any{"type": 4, "custom_id": id, "style": style, "value": value, "required": required, "max_length": max}}
 }
-func Modal(s Session, id string, colors bool) map[string]any {
-	fields := []map[string]any{label("テキスト（30文字・最大3行）", "text", s.Text, 2, 32, true), label("絵文字名（英数字・アンダースコア）", "name", s.Name, 1, 32, true)}
-	title := "絵文字を作成"
-	if colors {
-		title = "カラーコードを指定"
-		fields = []map[string]any{label("文字色（#RRGGBB）", "color", s.Color, 1, 7, true), label("縁色（空欄で縁なし）", "outline", s.Outline, 1, 7, false)}
+func Modal(s Session, id string) map[string]any {
+	fields := []map[string]any{
+		label("テキスト（30文字・最大3行）", "text", s.Text, 2, 32, true),
+		label("絵文字名（英数字・アンダースコア）", "name", s.Name, 1, 32, true),
+		label("文字色（#RRGGBB）", "color", s.Color, 1, 7, true),
+		label("縁色（空欄で縁なし）", "outline", s.Outline, 1, 7, false),
 	}
-	return map[string]any{"type": 9, "data": map[string]any{"title": title, "custom_id": id, "components": fields}}
+	return map[string]any{"type": 9, "data": map[string]any{"title": "絵文字を編集", "custom_id": id, "components": fields}}
 }
+
+func applyInputs(s *Session, components []Component) {
+	v := inputs(components)
+	s.Text = strings.ReplaceAll(v["text"], "\r\n", "\n")
+	s.Name = v["name"]
+	s.Color = strings.ToLower(strings.TrimSpace(v["color"]))
+	s.Outline = strings.ToLower(strings.TrimSpace(v["outline"]))
+}
+
 func ID(action string, s Session) string { return fmt.Sprintf("%s:%s:%d", action, s.ID, s.Revision) }
 func ParseID(id string) (string, string, int, error) {
 	parts := strings.Split(id, ":")
@@ -150,7 +159,7 @@ func View(s Session) map[string]any {
 	for _, b := range []struct {
 		action, title string
 		style         int
-	}{{"edit", "内容を編集", 2}, {"hex", "カラーコード", 2}, {"register", "サーバーに登録", 3}, {"cancel", "キャンセル", 4}} {
+	}{{"edit", "編集", 2}, {"register", "サーバーに登録", 3}, {"cancel", "キャンセル", 4}} {
 		buttons = append(buttons, map[string]any{"type": 2, "style": b.style, "label": b.title, "custom_id": ID(b.action, s)})
 	}
 	rows := []map[string]any{}
@@ -188,11 +197,11 @@ func Handle(i Interaction, current *Session, now int64) Result {
 		return reply("絵文字の作成・管理権限が必要です。")
 	}
 	if i.Type == 2 && i.Data.Name == "emoji" {
-		return Result{Response: Modal(Session{}, "create", false)}
+		return Result{Response: Modal(Session{Color: "#111111", Outline: "#ffffff"}, "create")}
 	}
 	if i.Type == 5 && i.Data.CustomID == "create" {
-		v := inputs(i.Data.Components)
-		s := Session{ID: i.ID, GuildID: i.GuildID, OwnerID: i.Member.User.ID, State: "rendering", Expires: now + 1800, Text: strings.ReplaceAll(v["text"], "\r\n", "\n"), Name: v["name"], Color: "#111111", Outline: "#ffffff"}
+		s := Session{ID: i.ID, GuildID: i.GuildID, OwnerID: i.Member.User.ID, State: "rendering", Expires: now + 1800}
+		applyInputs(&s, i.Data.Components)
 		if err := Validate(s); err != nil {
 			return reply(err.Error())
 		}
@@ -212,8 +221,8 @@ func Handle(i Interaction, current *Session, now int64) Result {
 	if s.Revision != revision || s.State != "ready" {
 		return reply("古い操作、または処理中の操作です。最新のプレビューを確認してください。")
 	}
-	if i.Type == 3 && (action == "edit" || action == "hex") {
-		return Result{Response: Modal(s, ID(action+"-submit", s), action == "hex")}
+	if i.Type == 3 && action == "edit" {
+		return Result{Response: Modal(s, ID("edit-submit", s))}
 	}
 	switch {
 	case i.Type == 3 && action == "cancel":
@@ -244,15 +253,8 @@ func Handle(i Interaction, current *Session, now int64) Result {
 			}
 		}
 		s.State = "rendering"
-	case i.Type == 5 && (action == "edit-submit" || action == "hex-submit"):
-		v := inputs(i.Data.Components)
-		if action == "edit-submit" {
-			s.Text = strings.ReplaceAll(v["text"], "\r\n", "\n")
-			s.Name = v["name"]
-		} else {
-			s.Color = strings.ToLower(strings.TrimSpace(v["color"]))
-			s.Outline = strings.ToLower(strings.TrimSpace(v["outline"]))
-		}
+	case i.Type == 5 && action == "edit-submit":
+		applyInputs(&s, i.Data.Components)
 		s.State = "rendering"
 	default:
 		return reply("対応していない操作です。")
