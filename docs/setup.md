@@ -70,6 +70,7 @@ PRをmainへマージした後、既存Workerの**Settings → Builds**で`geek-
 Build commandには次を設定します。miseのバージョンを固定して導入し、プロジェクトのツールと検査を実行します。
 
 ```sh
+set -eu
 curl -fsSL https://mise.run -o /tmp/install-mise.sh
 MISE_VERSION=v2026.11.14 sh /tmp/install-mise.sh
 export PATH="$HOME/.local/bin:$PATH"
@@ -106,5 +107,6 @@ https://discord-emoji-maker.gtms.workers.dev/interactions
 
 - [Discord公式のアプリ作成手順](https://docs.discord.com/developers/quick-start/getting-started)
 - [Workers Buildsの設定](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/)
+- [mise公式の導入手順](https://mise.jdx.dev/installing-mise.html)
 - [Workers Buildsのバージョン指定](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/)
 - [Workflow dependency lockfiles](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles)
