@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 permissions: {}
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
@@ -109,3 +110,37 @@ jobs:
           else
             gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --field body=@"$body_file" --silent
           fi
+  architecture:
+    name: Generate architecture diagram
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions: *job-permissions
+    steps:
+      - *checkout
+      - *setup-mise
+      - *verify-actions-lock
+      - name: Generate Cloudflare architecture diagram
+        run: mise run architecture
+  architecture-update:
+    name: Update architecture diagram
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      actions: write
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v7.0.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - *setup-mise
+      - *verify-actions-lock
+      - name: Update changed diagram and rerun CI
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mise exec -- go run ./tools/architecture -update

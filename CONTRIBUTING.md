@@ -22,6 +22,16 @@ D1には操作状態とプレビュー画像を保存します。revisionとstat
 
 Actionsはバージョンタグを使い、実行コミットを[actions.lock](.github/workflows/actions.lock)で固定します。
 
+### 構成図
+
+[Cloudflare構成図](docs/architecture.md)は、`wrangler.jsonc`から`architecture` taskで生成します。Goの生成ディレクティブを使っており、設定変更後はこのtaskで図を更新してください。生成ファイルは直接編集しません。
+
+CIも同じtaskを実行し、同一リポジトリ内のPRでは生成結果に差分がある場合だけPRブランチへ自動コミットします。更新前にPRの先端コミットを確認し、別の更新があれば書き込みません。自動コミット後はCIを再実行します。forkとDependabotのPRでは自動コミットせず、`architecture` taskで生成してPRへ含めます。
+
+図はトップレベルのD1、Queues、Cron、Observability、必須Secrets名など、設定から確認できる構成を表示します。DiscordのInteractionsとREST APIへの通信、Workers BuildsのデプロイとEvent Subscriptionsは`wrangler.jsonc`外のため含めません。Workers BuildsからQueueへの接続は[デプロイ時のコマンド同期](#デプロイ時のコマンド同期)を参照してください。
+
+自動コミットにはGitHub Actionsの`contents: write`、CIの再実行には`actions: write`を使用します。ブランチのルールセットでActionsからの書き込みが禁止されている場合は、`architecture` taskで更新してPRへ含めてください。
+
 ### Discord UIモック
 
 GitHub Actionsの専用jobでGoの生成ツールを実行し、応答JSONと生成画像を[Discord Components](https://discord-components.js.org/)で描画したHTMLを生成します。
