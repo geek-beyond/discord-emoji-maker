@@ -16,13 +16,6 @@ npm pkg set overrides.ws=8.23.0 --prefix "$tool_root"
 npm install --prefix "$tool_root" --min-release-age=7 --ignore-scripts --no-audit
 ''' } }
 
-[tasks.init]
-description = "Install dependencies and enable Git hooks"
-run = [{ task = "install" }, { task = "hooks:install" }]
-
-[tasks.install]
-run = "mise install"
-
 [tasks."hooks:install"]
 run = '''
 set -eu
@@ -40,7 +33,7 @@ fi
 [tasks.dev]
 run = "wrangler dev"
 
-[tasks."check:go"]
+[tasks.check]
 run = '''
 set -eu
 unformatted="$(gofmt -l main.go internal)"
@@ -52,8 +45,6 @@ go vet ./internal/...
 GOOS=js GOARCH=wasm go vet ./...
 '''
 
-[tasks.check]
-run = [{ task = "check:go" }]
 
 [tasks."build:wasm"]
 run = '''
@@ -70,13 +61,11 @@ run = "wrangler deploy --dry-run --outdir build/bundle"
 env = { WORKER_INTEGRATION = "1" }
 run = "go test -count=1 -timeout=90s -run ^TestWorker$ ./internal/app"
 
-[tasks."test:go"]
+[tasks.test]
 run = "go test ./internal/..."
 
-[tasks.test]
-run = [{ task = "build" }, { task = "test:worker" }, { task = "test:go" }]
 
-[tasks."audit:npm"]
+[tasks.audit]
 run = '''
 set -eu
 wrangler_root="$(mise where npm:wrangler)"
@@ -85,19 +74,12 @@ trap 'rm -rf "$audit_dir"' EXIT
 npm ls --prefix "$wrangler_root" --all >/dev/null
 cp "$wrangler_root/package.json" "$wrangler_root/package-lock.json" "$audit_dir/"
 npm audit --prefix "$audit_dir"
-'''
-
-[tasks."audit:go"]
-run = '''
-set -eu
 mkdir -p build/tools
 GOBIN="$(pwd)/build/tools" go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
 build/tools/govulncheck ./internal/...
 GOOS=js GOARCH=wasm build/tools/govulncheck ./...
 '''
 
-[tasks.audit]
-run = [{ task = "audit:npm" }, { task = "audit:go" }]
 
 [tasks."check:actions"]
 tools = { actionlint = "1.7.12", ghalint = "1.6.0", "aqua:zizmorcore/zizmor" = "1.31.1" }
@@ -113,7 +95,7 @@ fi
 
 [tasks."ci:build"]
 description = "Checks, build, tests, and audits for Workers Builds"
-run = [{ task = "check" }, { task = "test" }, { task = "audit" }]
+run = [{ task = "check" }, { task = "build" }, { task = "test" }, { task = "test:worker" }, { task = "audit" }]
 
 [tasks."check:all"]
 run = [{ task = "ci:build" }, { task = "check:actions" }]

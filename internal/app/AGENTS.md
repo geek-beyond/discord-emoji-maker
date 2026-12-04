@@ -9,4 +9,4 @@
 
 - 結合テストもこのパッケージの`*_test.go`へ置き、`tests/`ディレクトリを作らない。
 - Worker結合テストは`mise run test:worker`で起動する。実際のWASMとテスト専用のローカルD1を使い、Discord APIだけをGoのHTTPサーバーへ差し替える。
-- `mise run test:go`ではWorker結合テストを明示的にスキップする。テスト専用config・D1・認証情報を使い、実環境の設定を読み込まない。
+- `mise run test`ではWorker結合テストを明示的にスキップする。テスト専用config・D1・認証情報を使い、実環境の設定を読み込まない。

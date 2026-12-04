@@ -9,7 +9,7 @@
 ```sh
 mise trust
 mise install
-mise run init
+mise run hooks:install
 ```
 
 Goは1.27.4、Node.jsは26.13.1、Wranglerは4.168.0を使います。検査は`mise run check:all`、ローカル起動は`mise run dev`です。

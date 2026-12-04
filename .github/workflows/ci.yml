@@ -25,13 +25,13 @@ jobs:
           install: true
       - uses: github/gh-actions-lock@verify/v0.5.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
       - name: Check Go formatting and vet
-        run: mise run check:go
+        run: mise run check
       - name: Build Worker and Go WASM
         run: mise run build
       - name: Test Worker integration
         run: mise run test:worker
       - name: Test Go bot, API, and renderer
-        run: mise run test:go
+        run: mise run test
       - name: Audit dependencies
         run: mise run audit
       - name: Check GitHub Actions
