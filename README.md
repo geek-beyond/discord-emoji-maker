@@ -33,8 +33,6 @@ pre-commitは`check`、pre-pushは`check:all`を実行します。GitHub Actions
 
 D1には操作状態とプレビュー画像を保存します。revisionとstateを条件に更新し、別のWASMインスタンスから同時に操作されても二重登録を防ぎます。`migrations/0001_sessions.sql`はこのテーブルと期限のインデックスを作ります。
 
-## 構成
-
-Workerの入口はルートの`main.go`、処理とテストは`internal/`に置きます。HTTP処理・D1・Discord APIは`internal/app/`、フォントと描画処理は`internal/renderer/`です。結合テストは`internal/app/worker_test.go`に置きます。
+## CIとライセンス
 
 Actionsはバージョンタグを使い、実行コミットを[actions.lock](.github/workflows/actions.lock)で固定します。[第三者ライセンス](THIRD_PARTY_NOTICES.md)も収録しています。
