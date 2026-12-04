@@ -43,8 +43,7 @@ jobs:
       - *checkout
       - *setup-mise
       - *verify-actions-lock
-      - &build-worker
-        name: Build Worker and Go WASM
+      - name: Build Worker and Go WASM
         run: mise run build
       - name: Test Go code and Worker integration
         run: mise run test
@@ -76,16 +75,6 @@ jobs:
           path: build/ui-preview/index.html
           retention-days: 14
           if-no-files-found: error
-  build:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 3
-    permissions: *job-permissions
-    steps:
-      - *checkout
-      - *setup-mise
-      - *verify-actions-lock
-      - *build-worker
-
   preview-comment:
     name: Update UI preview comment
     needs: preview
