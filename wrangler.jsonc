@@ -26,9 +26,9 @@
       "destinations": [],
     },
     "traces": {
-      "enabled": false,
+      "enabled": true,
       "head_sampling_rate": 1,
-      "persist": false,
+      "persist": true,
       "destinations": [],
     },
     "issues": {

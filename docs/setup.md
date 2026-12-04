@@ -62,7 +62,7 @@ Workerの配置が完了したら、Discordの**General Information → Interact
 
 ## 運用設定
 
-`wrangler.jsonc`でLogsの保存・起動ログ・100%サンプリングを設定し、Tracesと問題検出は無効、エクスポート先は空にしています。プレースメントはデフォルト、互換性フラグは空、Cacheは無効です。
+`wrangler.jsonc`でLogsとTracesの保存・100%サンプリング、起動ログを設定しています。問題検出は無効、エクスポート先は空にしています。プレースメントはデフォルト、互換性フラグは空、Cacheは無効です。
 
 ## 参考
 
