@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"html/template"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -20,17 +19,13 @@ import (
 //go:embed preview.html
 var previewTemplate string
 
-//go:embed assets/discord-components-LICENSE.txt
-var componentsLicense string
-
 // This generated avatar avoids the library's default remote avatar.
 const previewAvatar = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMjQiIGZpbGw9IiM1ODY1ZjIiLz48dGV4dCB4PSIyNCIgeT0iMzIiIGZpbGw9IndoaXRlIiBmb250LXNpemU9IjI4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5FPC90ZXh0Pjwvc3ZnPg=="
 
 type previewPage struct {
-	Screens  []previewScreen
-	Runtime  template.JS
-	Avatar   template.URL
-	Licenses string
+	Screens []previewScreen
+	Runtime template.JS
+	Avatar  template.URL
 }
 
 type previewScreen struct {
@@ -145,7 +140,7 @@ func TestUIPreview(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	page := previewPage{Screens: screens, Avatar: template.URL(previewAvatar), Licenses: componentsLicense}
+	page := previewPage{Screens: screens, Avatar: template.URL(previewAvatar)}
 	if runtimePath := os.Getenv("UI_PREVIEW_RUNTIME"); runtimePath != "" {
 		runtime, readErr := os.ReadFile(runtimePath)
 		if readErr != nil {
@@ -155,29 +150,6 @@ func TestUIPreview(t *testing.T) {
 			t.Fatal("unsafe script terminator in bundle")
 		}
 		page.Runtime = template.JS(runtime) // #nosec G203 -- locally bundled, pinned library.
-	}
-	if deps := os.Getenv("UI_PREVIEW_DEPS"); deps != "" {
-		err = filepath.WalkDir(deps, func(path string, d fs.DirEntry, walkErr error) error {
-			if walkErr != nil {
-				return walkErr
-			}
-			if d.IsDir() || !strings.HasPrefix(strings.ToLower(d.Name()), "license") {
-				return nil
-			}
-			license, readErr := os.ReadFile(path)
-			if readErr != nil {
-				return readErr
-			}
-			relative, relErr := filepath.Rel(deps, path)
-			if relErr != nil {
-				return relErr
-			}
-			page.Licenses += "\n\n" + relative + "\n" + string(license)
-			return nil
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
 	}
 	var out bytes.Buffer
 	if err = tmpl.Execute(&out, page); err != nil {
