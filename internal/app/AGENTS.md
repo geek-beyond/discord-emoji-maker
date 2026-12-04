@@ -1,6 +1,6 @@
 # HTTP・永続化・Discord API
 
-- HTTP処理、D1への保存、Discord REST呼び出しはGoで実装する。Workers固有の接続は`cmd/worker`でworkers-goのAPIへ渡す。
+- HTTP処理、D1への保存、Discord REST呼び出しはGoで実装する。Workers固有の接続はルートの`main.go`でworkers-goのAPIへ渡す。
 - 非同期処理は`cloudflare.WaitUntil`へ渡し、リクエスト終了後も完了まで保持する。
 - D1のrevisionとstateによる条件付き更新で、別インスタンスからの重複操作も防ぐ。
 - Discord登録の結果が不明な場合は再登録できない状態を保つ。登録成功後の保存・表示失敗で再試行可能に戻さない。
@@ -9,4 +9,4 @@
 
 - 結合テストもこのパッケージの`*_test.go`へ置き、`tests/`ディレクトリを作らない。
 - Worker結合テストは`mise run test:worker`で起動する。実際のWASMとテスト専用のローカルD1を使い、Discord APIだけをGoのHTTPサーバーへ差し替える。
-- 標準の`go test ./...`ではWorker結合テストを明示的にスキップする。テスト専用config・D1・認証情報を使い、実環境の設定を読み込まない。
+- `mise run test:go`ではWorker結合テストを明示的にスキップする。テスト専用config・D1・認証情報を使い、実環境の設定を読み込まない。

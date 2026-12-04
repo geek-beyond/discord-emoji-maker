@@ -30,13 +30,23 @@ DISCORD_BOT_TOKEN=Bot Token
 
 **Installation**の**Guild Install**を有効にします。Scopesには`applications.commands`と`bot`、Bot権限には**Create Expressions**（`CREATE_GUILD_EXPRESSIONS`）を設定します。**Install Link**を開き、テスト用サーバーへ追加します。Privileged Gateway Intentsは不要です。
 
-Discordの開発者モードを有効にし、サーバーを右クリックしてIDをコピーします。
+`/emoji`の定義をDiscord REST APIへグローバル登録します。次のコマンドは`.dev.vars`を読み込み、Bot Tokenをcurlの標準入力へ渡します。`.dev.vars`の値はシェルで読み込める形式にしてください。
 
 ```sh
-mise run register --guild=サーバーID
+(
+  set -eu
+  . ./.dev.vars
+  curl --fail --silent --show-error --config - <<EOF
+url = "https://discord.com/api/v10/applications/${DISCORD_APPLICATION_ID}/commands"
+request = "POST"
+header = "Authorization: Bot ${DISCORD_BOT_TOKEN}"
+header = "Content-Type: application/json"
+data = "{\"name\":\"emoji\",\"description\":\"テキストからサーバー絵文字を作成します\",\"type\":1,\"default_member_permissions\":\"8796093022208\",\"contexts\":[0],\"integration_types\":[0]}"
+EOF
+)
 ```
 
-グローバル登録は`mise run register --global`です。認証情報は一時的な`.dev.vars`または環境変数から読み込みます。既存の別コマンドは削除しません。サーバー版とグローバル版を同時登録した場合は重複表示されることがあるため、移行時はサーバー版をDiscord APIで削除します。
+この操作は既存の別コマンドを削除しません。初回設定で登録済みなら再実行は不要です。登録用のCLIやAPIは追加せず、通常の操作はWorkerの`/interactions`で受け付けます。
 
 ## 3. CloudflareとD1を用意する
 
