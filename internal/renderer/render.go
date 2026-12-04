@@ -27,6 +27,7 @@ func New(data []byte) (*Renderer, error) {
 	}
 	return &Renderer{font: f}, nil
 }
+
 func rgba(hex string) color.NRGBA {
 	n, _ := strconv.ParseUint(strings.TrimPrefix(hex, "#"), 16, 32)
 	return color.NRGBA{R: uint8(n >> 16), G: uint8(n >> 8), B: uint8(n), A: 255}
@@ -71,26 +72,46 @@ func (r *Renderer) arrange(text string, size int) (arrangement, error) {
 	}
 	return a, nil
 }
+
 func (r *Renderer) Render(s emoji.Session) ([]byte, error) {
 	if err := emoji.Validate(s); err != nil {
 		return nil, err
 	}
+	if err := r.validateGlyphs(s.Text); err != nil {
+		return nil, err
+	}
+	a, err := r.fitText(s.Text)
+	if err != nil {
+		return nil, err
+	}
+	defer a.face.Close()
+
+	mask := drawTextMask(a)
+	dst := colorizeMask(mask, s.Color, s.Outline)
+	return encodePNG(dst)
+}
+
+func (r *Renderer) validateGlyphs(text string) error {
 	var buffer sfnt.Buffer
-	for _, c := range s.Text {
+	for _, c := range text {
 		if c == '\n' {
 			continue
 		}
 		index, err := r.font.GlyphIndex(&buffer, c)
 		if err != nil || index == 0 {
-			return nil, fmt.Errorf("文字 %q はこのフォントに対応していません。", c)
+			return fmt.Errorf("文字 %q はこのフォントに対応していません。", c)
 		}
 	}
+	return nil
+}
+
+func (r *Renderer) fitText(text string) (arrangement, error) {
 	low, high := 1, 160
 	for low < high {
 		mid := (low + high + 1) / 2
-		a, err := r.arrange(s.Text, mid)
+		a, err := r.arrange(text, mid)
 		if err != nil {
-			return nil, err
+			return arrangement{}, err
 		}
 		fits := a.fits
 		a.face.Close()
@@ -100,11 +121,10 @@ func (r *Renderer) Render(s emoji.Session) ([]byte, error) {
 			high = mid - 1
 		}
 	}
-	a, err := r.arrange(s.Text, low)
-	if err != nil {
-		return nil, err
-	}
-	defer a.face.Close()
+	return r.arrange(text, low)
+}
+
+func drawTextMask(a arrangement) *image.Alpha {
 	mask := image.NewAlpha(image.Rect(0, 0, 128, 128))
 	d := font.Drawer{Dst: mask, Src: image.White, Face: a.face}
 	offsetY := (fixed.I(128)-(a.maxY-a.minY))/2 - a.minY
@@ -112,32 +132,44 @@ func (r *Renderer) Render(s emoji.Session) ([]byte, error) {
 		d.Dot = fixed.Point26_6{X: (fixed.I(128)-(l.bounds.Max.X-l.bounds.Min.X))/2 - l.bounds.Min.X, Y: offsetY + l.baseline}
 		d.DrawString(l.text)
 	}
+	return mask
+}
+
+func colorizeMask(mask *image.Alpha, foreground, outline string) *image.NRGBA {
 	dst := image.NewNRGBA(mask.Bounds())
-	if s.Outline != "" {
-		outline := image.NewAlpha(mask.Bounds())
-		for y := range 128 {
-			for x := range 128 {
-				var alpha uint8
-				for dy := -2; dy <= 2; dy++ {
-					for dx := -2; dx <= 2; dx++ {
-						if dx*dx+dy*dy > 4 {
-							continue
-						}
-						value := mask.AlphaAt(x+dx, y+dy).A
-						if value > alpha {
-							alpha = value
-						}
+	if outline != "" {
+		draw.DrawMask(dst, dst.Bounds(), image.NewUniform(rgba(outline)), image.Point{}, drawOutlineMask(mask), image.Point{}, draw.Over)
+	}
+	draw.DrawMask(dst, dst.Bounds(), image.NewUniform(rgba(foreground)), image.Point{}, mask, image.Point{}, draw.Over)
+	return dst
+}
+
+func drawOutlineMask(mask *image.Alpha) *image.Alpha {
+	outline := image.NewAlpha(mask.Bounds())
+	for y := range 128 {
+		for x := range 128 {
+			var alpha uint8
+			for dy := -2; dy <= 2; dy++ {
+				for dx := -2; dx <= 2; dx++ {
+					if dx*dx+dy*dy > 4 {
+						continue
+					}
+					value := mask.AlphaAt(x+dx, y+dy).A
+					if value > alpha {
+						alpha = value
 					}
 				}
-				outline.SetAlpha(x, y, color.Alpha{A: alpha})
 			}
+			outline.SetAlpha(x, y, color.Alpha{A: alpha})
 		}
-		draw.DrawMask(dst, dst.Bounds(), image.NewUniform(rgba(s.Outline)), image.Point{}, outline, image.Point{}, draw.Over)
 	}
-	draw.DrawMask(dst, dst.Bounds(), image.NewUniform(rgba(s.Color)), image.Point{}, mask, image.Point{}, draw.Over)
+	return outline
+}
+
+func encodePNG(img image.Image) ([]byte, error) {
 	var out bytes.Buffer
 	encoder := png.Encoder{CompressionLevel: png.BestSpeed}
-	if err := encoder.Encode(&out, dst); err != nil {
+	if err := encoder.Encode(&out, img); err != nil {
 		return nil, err
 	}
 	if out.Len() > 256*1024 {
