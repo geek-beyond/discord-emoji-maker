@@ -9,7 +9,7 @@ go = "1.27.4"
 node = "26.13.1"
 
 # GHSA-37g9-w4hg-h9qr: override Wrangler's transitive ws dependency.
-"npm:wrangler" = { version = "4.168.0", postinstall = { when = "always", run = '''
+"npm:wrangler" = { version = "4.169.0", postinstall = { when = "always", run = '''
 set -eu
 tool_root="${MISE_TOOL_INSTALL_PATH:?}"
 if [ ! -f "$tool_root/package-lock.json" ]; then
