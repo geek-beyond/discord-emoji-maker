@@ -6,6 +6,9 @@ npm_config_min_release_age = "7"
 npm_config_ignore_scripts = "true"
 
 [tools]
+go = "1.27.4"
+node = "26.13.1"
+
 # GHSA-37g9-w4hg-h9qr: override Wrangler's transitive ws dependency.
 "npm:wrangler" = { version = "4.168.0", postinstall = { when = "always", run = '''
 set -eu
@@ -16,8 +19,6 @@ fi
 npm pkg set overrides.ws=8.23.0 --prefix "$tool_root"
 npm install --prefix "$tool_root" --ignore-scripts --no-audit
 ''' } }
-node = "26.13.1"
-go = "1.27.4"
 
 [tasks.init]
 description = "Install dependencies and enable Git hooks"
