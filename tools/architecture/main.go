@@ -1,4 +1,6 @@
 // Command architecture generates a Mermaid diagram from Wrangler JSONC.
+//go:generate go run . -config ../../wrangler.jsonc -output ../../docs/architecture.md
+
 package main
 
 import (
@@ -176,6 +178,7 @@ func diagram(src []byte) ([]byte, error) {
 func run() error {
 	input := flag.String("config", "wrangler.jsonc", "Wrangler JSONC input")
 	output := flag.String("output", "docs/architecture.md", "Markdown output")
+	update := flag.Bool("update", false, "commit changed diagram to the current pull request")
 	flag.Parse()
 	src, err := os.ReadFile(*input)
 	if err != nil {
@@ -188,7 +191,13 @@ func run() error {
 	if err := os.MkdirAll(filepath.Dir(*output), 0755); err != nil {
 		return err
 	}
-	return os.WriteFile(*output, result, 0644)
+	if err := os.WriteFile(*output, result, 0644); err != nil {
+		return err
+	}
+	if *update {
+		return updateDiagram(*output, os.Getenv("GITHUB_REPOSITORY"), os.Getenv("GITHUB_EVENT_PATH"), command)
+	}
+	return nil
 }
 
 func main() {

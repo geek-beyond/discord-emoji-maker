@@ -24,7 +24,7 @@ Actionsはバージョンタグを使い、実行コミットを[actions.lock](.
 
 ### 構成図
 
-[Cloudflare構成図](docs/architecture.md)は、`wrangler.jsonc`から`architecture` taskで生成します。設定変更後はこのtaskで図を更新してください。生成ファイルは直接編集しません。
+[Cloudflare構成図](docs/architecture.md)は、`wrangler.jsonc`から`architecture` taskで生成します。Goの生成ディレクティブを使っており、設定変更後はこのtaskで図を更新してください。生成ファイルは直接編集しません。
 
 CIも同じtaskを実行し、同一リポジトリ内のPRでは生成結果に差分がある場合だけPRブランチへ自動コミットします。更新前にPRの先端コミットを確認し、別の更新があれば書き込みません。自動コミット後はCIを再実行します。forkとDependabotのPRでは自動コミットせず、`architecture` taskで生成してPRへ含めます。
 

@@ -75,7 +75,7 @@ run = "go test -count=1 -timeout=90s ./..."
 [tasks.architecture]
 description = "wrangler.jsoncからCloudflare構成図を更新する"
 env = { GOOS = "", GOARCH = "" }
-run = "go run ./tools/architecture"
+run = "go generate ./..."
 
 [tasks.audit]
 env = { GOOS = "js", GOARCH = "wasm" }
