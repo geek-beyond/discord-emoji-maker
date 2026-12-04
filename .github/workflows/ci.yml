@@ -10,7 +10,7 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
@@ -32,7 +32,7 @@ jobs:
         run: mise run check:actions
   test:
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 5
     permissions:
       contents: read
     steps:
@@ -52,7 +52,7 @@ jobs:
         run: mise run test
   build:
     runs-on: ubuntu-26.04
-    timeout-minutes: 20
+    timeout-minutes: 3
     permissions:
       contents: read
     steps:
