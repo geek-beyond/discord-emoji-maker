@@ -12,6 +12,9 @@
       "database_id": "15a5239d-9716-405b-82c3-c69231209362",
     },
   ],
+  "queues": {
+    "consumers": [{ "queue": "discord-emoji-maker-builds", "max_batch_size": 1, "max_concurrency": 1, "max_retries": 10, "retry_delay": 60 }],
+  },
   "triggers": {
     "crons": ["0 * * * *"],
   },

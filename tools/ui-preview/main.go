@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"html/template"
 	"log"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -176,9 +177,7 @@ func generate(runtimePath, outputPath string) error {
 		"field": func(label map[string]any) map[string]any {
 			child := label["component"].(map[string]any)
 			result := make(map[string]any, len(child)+1)
-			for key, value := range child {
-				result[key] = value
-			}
+			maps.Copy(result, child)
 			result["label"] = label["label"]
 			return result
 		},

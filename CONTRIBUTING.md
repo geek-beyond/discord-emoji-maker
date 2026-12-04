@@ -30,3 +30,15 @@ Goの生成コードとHTMLテンプレートは`tools/ui-preview/`に置いて�
 GitHub ActionsではCI実行画面のArtifactsから`index.html`を開いてプレビューを確認します。保存期間は14日です。描画ライブラリと画像はHTMLに埋め込まれており、閲覧時のネット接続は不要です。フォームは「開く」から表示できます。入力や選択欄を操作してもBotの処理は実行されません。非公式ライブラリによる再現のため、Discord実機の表示とは差があります。
 
 同じリポジトリ内のPRでは、CIがプレビューへのリンクをstickyコメントとして投稿し、更新のたびに同じコメントを上書きします。forkとDependabotのPRではコメントせず、ActionsのArtifactsから確認します。
+
+## デプロイ時のコマンド同期
+
+Workers Buildsの`build.succeeded`イベントをQueueで受信し、Discordのグローバルコマンド`emoji`を同期します。対象は`geek-beyond/discord-emoji-maker`のmainブランチと`discord-emoji-maker` Workerです。現在の定義と差分がある場合だけ更新し、他のコマンドは保持します。既定のメンバー権限は解除し、Guild Installとサーバー内での利用に限定します。
+
+初回はCloudflare Queuesに`discord-emoji-maker-builds`を作成し、Event SubscriptionsでソースにWorkers Builds、対象Workerに`discord-emoji-maker`、イベントに`build.succeeded`を指定します。consumerと再試行設定は`wrangler.jsonc`で管理します。DiscordのApplication IDとBot Tokenは既存のWorkers Secretsを使用します。
+
+Workers Buildsのproduction branchはmain、非productionブランチの自動配置は無効にします。Deploy commandが本番配置を完了してから正常終了する設定を維持してください。イベントには本番配置を証明するIDがないため、この設定とイベント内のブランチ・Worker・リポジトリ・成功状態を組み合わせて判定します。
+
+API失敗時は60秒後に最大10回再試行します。重複イベントは同期済みなら書き込みません。再試行上限到達後はメッセージが破棄されるため、Workers Logsで失敗を確認し、原因解消後に本番ビルドを再実行します。
+
+初回配置後はDiscordで`/emoji create`と`/emoji help`の候補表示と実行を確認します。`help`は絵文字作成権限がないメンバーでも実行できることを確認します。

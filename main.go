@@ -3,9 +3,11 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"log"
 	"net/http"
+	"syscall/js"
 	"time"
 
 	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
@@ -18,6 +20,7 @@ import (
 	"github.com/syumai/workers-go/cloudflare/cron"
 	"github.com/syumai/workers-go/cloudflare/d1"
 	"github.com/syumai/workers-go/cloudflare/fetch"
+	"github.com/syumai/workers-go/cloudflare/queues"
 )
 
 func main() {
@@ -45,12 +48,25 @@ func main() {
 	if apiURL == "" {
 		apiURL = "https://discord.com/api/v10"
 	}
+	discordClient := discord.Client{Client: client, BaseURL: apiURL, BotToken: cloudflare.Getenv("DISCORD_BOT_TOKEN")}
+	queues.ConsumeNonBlock(func(batch *queues.MessageBatch) error {
+		for _, message := range batch.Messages {
+			body := js.Global().Get("JSON").Call("stringify", message.Body).String()
+			if err := discordClient.SyncBuildEvent(context.Background(), []byte(body), cloudflare.Getenv("DISCORD_APPLICATION_ID")); err != nil {
+				log.Print("command synchronization failed; retrying queue message")
+				message.Retry(queues.WithRetryDelay(time.Minute))
+			} else {
+				message.Ack()
+			}
+		}
+		return nil
+	})
 	cron.ScheduleTaskNonBlock(store.Purge)
 	workers.ServeNonBlock(&bot.Handler{
 		ApplicationID: cloudflare.Getenv("DISCORD_APPLICATION_ID"),
 		PublicKey:     cloudflare.Getenv("DISCORD_PUBLIC_KEY"),
 		Store:         store,
-		Discord:       discord.Client{Client: client, BaseURL: apiURL, BotToken: cloudflare.Getenv("DISCORD_BOT_TOKEN")},
+		Discord:       discordClient,
 		Render:        render, Background: cloudflare.WaitUntil,
 	})
 	workers.Ready()
