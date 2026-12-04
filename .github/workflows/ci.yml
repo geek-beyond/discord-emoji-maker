@@ -34,6 +34,8 @@ jobs:
       - name: Check GitHub Actions
         run: mise run check:actions
   test:
+    outputs:
+      preview-url: ${{ steps.preview-artifact.outputs.artifact-url }}
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions: *job-permissions
@@ -49,6 +51,7 @@ jobs:
       - name: Generate Discord UI preview
         run: mise run ui:preview
       - name: Upload Discord UI preview
+        id: preview-artifact
         uses: actions/upload-artifact@v7.0.2 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
         with:
           name: discord-ui-preview
@@ -64,3 +67,38 @@ jobs:
       - *setup-mise
       - *verify-actions-lock
       - *build-worker
+
+  preview-comment:
+    name: Update UI preview comment
+    needs: test
+    if: >-
+      github.event_name == 'pull_request' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      github.actor != 'dependabot[bot]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 2
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Update sticky preview comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PREVIEW_URL: ${{ needs.test.outputs.preview-url }}
+        run: |
+          set -eu
+          body_file="$RUNNER_TEMP/discord-ui-preview-comment.md"
+          {
+            printf '%s\n\n' '<!-- discord-ui-preview -->' '### Discord UIプレビュー'
+            printf '[HTMLをダウンロード](%s)し、展開した `index.html` をブラウザで開いてください。\n\n' "$PREVIEW_URL"
+            printf '対象コミット：`%s`\n' "$HEAD_SHA"
+            printf '[CI実行](%s/%s/actions/runs/%s) · 保存期間14日\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
+            printf '%s\n' 'Goの応答JSONをDiscord Componentsで描画しています。フォームや選択欄を操作してもBotの処理は実行されません。'
+          } > "$body_file"
+          comment_id="$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" | jq -r 'flatten | map(select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- discord-ui-preview -->")))) | first | .id // empty')"
+          if [ -n "$comment_id" ]; then
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" --field body=@"$body_file" --silent
+          else
+            gh api --method POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --field body=@"$body_file" --silent
+          fi

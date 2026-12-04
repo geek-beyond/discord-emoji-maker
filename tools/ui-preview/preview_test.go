@@ -1,8 +1,7 @@
-package renderer
+package preview
 
 import (
 	"bytes"
-	_ "embed"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
@@ -14,10 +13,8 @@ import (
 	"testing"
 
 	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
+	"github.com/geek-beyond/discord-emoji-maker/internal/renderer"
 )
-
-//go:embed preview.html
-var previewTemplate string
 
 // This generated avatar avoids the library's default remote avatar.
 const previewAvatar = "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0OCIgaGVpZ2h0PSI0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMjQiIGZpbGw9IiM1ODY1ZjIiLz48dGV4dCB4PSIyNCIgeT0iMzIiIGZpbGw9IndoaXRlIiBmb250LXNpemU9IjI4IiB0ZXh0LWFuY2hvcj0ibWlkZGxlIj5FPC90ZXh0Pjwvc3ZnPg=="
@@ -61,7 +58,7 @@ func validatePreviewComponents(cs []any) error {
 
 func TestUIPreview(t *testing.T) {
 	s := emoji.Session{ID: "123", Name: "ryoukai", Text: "了解\nです", Color: "#111111", Outline: "#ffffff", State: "ready"}
-	r, err := Default()
+	r, err := renderer.Default()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,6 +121,10 @@ func TestUIPreview(t *testing.T) {
 	add("キャンセル", emoji.CancellationMessage(), false)
 	i.Data.Options[0].Name = "help"
 	add("ヘルプ", emoji.Handle(i, nil, 0).Response, false)
+	templateSource, err := os.ReadFile(filepath.Join("..", "..", ".github", "ui-preview", "preview.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
 	tmpl, err := template.New("preview").Funcs(template.FuncMap{
 		"field": func(label map[string]any) map[string]any {
 			child := label["component"].(map[string]any)
@@ -136,7 +137,7 @@ func TestUIPreview(t *testing.T) {
 		},
 		"buttonStyle": previewButtonStyle,
 		"selected":    previewSelectedOption,
-	}).Parse(previewTemplate)
+	}).Parse(string(templateSource))
 	if err != nil {
 		t.Fatal(err)
 	}
