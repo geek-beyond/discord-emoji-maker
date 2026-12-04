@@ -24,7 +24,14 @@ miseでリポジトリの設定を信頼し、[mise.toml](../mise.toml)に指定
 
 **Installation**のGuild Installを有効にします。Scopesには`applications.commands`と`bot`、Bot権限にはCreate Expressionsを設定します。Install Linkを開き、利用するサーバーへ追加します。Privileged Gateway Intentsは不要です。
 
-DiscordのApplication Commands APIで`/emoji`をグローバル登録します。既存の別コマンドを削除せず、利用できる場所をサーバー内に制限し、既定権限をCreate Guild Expressionsに設定します。初回設定で登録済みなら再登録は不要です。
+DiscordのApplication Commands APIで、次のスラッシュコマンドをグローバル登録します。コマンドは個別に追加・更新し、既存の別コマンドを削除しないでください。どちらもオプションは不要で、Guild Installとサーバー内での利用だけを有効にします。
+
+| コマンド | 説明 | 既定のメンバー権限 |
+| --- | --- | --- |
+| `emoji` | テキストからサーバー絵文字を作成します | Create Guild Expressions |
+| `help` | 絵文字Botの使い方を表示します | 制限なし |
+
+既存環境では`/emoji`を登録済みです。`/help`は対応コードを配置してから追加し、既定のメンバー権限は未指定にします。`/help`を実行し、絵文字作成権限がないメンバーでも案内を読めることを確認してください。
 
 ## 3. CloudflareとD1を用意する
 
