@@ -107,7 +107,7 @@ jobs:
           body_file="$RUNNER_TEMP/discord-ui-preview-comment.md"
           {
             printf '%s\n\n' '<!-- discord-ui-preview -->' '### Discord UIプレビュー'
-            printf '[HTMLをダウンロード](%s)し、**index.html** をブラウザで開いてください。\n\n' "$PREVIEW_URL"
+            printf '[UIプレビューを開く](%s)\n\n' "$PREVIEW_URL"
             printf '対象コミット：%s\n' "$HEAD_SHA"
             printf '[CI実行](%s/%s/actions/runs/%s) · 保存期間14日\n\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
             printf '%s\n' 'Goの応答JSONをDiscord Componentsで描画しています。フォームや選択欄を操作してもBotの処理は実行されません。'
