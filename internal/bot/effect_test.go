@@ -201,8 +201,7 @@ func Test_completeFailures(t *testing.T) {
 			}
 			err := h.complete(t.Context(), emoji.Interaction{}, emoji.Completion{ShowImage: true}, "rendering", tc.png)
 			if tc.invalidBase64 {
-				var corrupt base64.CorruptInputError
-				if !errors.As(err, &corrupt) {
+				if _, ok := errors.AsType[base64.CorruptInputError](err); !ok {
 					t.Errorf("expected corrupt image error, got %v", err)
 				}
 			} else if !errors.Is(err, tc.wantErr) {
