@@ -1,7 +1,6 @@
 package discord
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -48,7 +47,7 @@ func TestSyncCommands(t *testing.T) {
 			defer server.Close()
 			client := Client{Client: server.Client(), BaseURL: server.URL, BotToken: "token"}
 			for range 2 {
-				if err := client.SyncCommands(context.Background(), "app"); err != nil {
+				if err := client.SyncCommands(t.Context(), "app"); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -79,7 +78,7 @@ func TestSyncBuildEvent(t *testing.T) {
 			}
 			event := map[string]any{"type": values["type"], "source": map[string]string{"type": "workersBuilds.worker", "workerName": values["workerName"]}, "payload": map[string]any{"status": values["status"], "buildOutcome": "success", "buildTriggerMetadata": map[string]string{"branch": values["branch"], "repoName": values["repoName"], "providerAccountName": "geek-beyond"}}}
 			body, _ := json.Marshal(event)
-			err := (Client{Client: server.Client(), BaseURL: server.URL, BotToken: "token"}).SyncBuildEvent(context.Background(), body, "app")
+			err := (Client{Client: server.Client(), BaseURL: server.URL, BotToken: "token"}).SyncBuildEvent(t.Context(), body, "app")
 			if calls != tc.wantCalls || (err != nil) != (tc.wantCalls == 1) {
 				t.Fatalf("calls=%d err=%v", calls, err)
 			}
