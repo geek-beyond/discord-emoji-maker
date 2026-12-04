@@ -14,11 +14,13 @@ type Stored struct {
 	Session bot.Session
 	PNG     string
 }
+
 type Store interface {
 	Read(context.Context, string) (*Stored, error)
 	Claim(context.Context, bot.Session, int) (bool, error)
 	Finish(context.Context, bot.Session, string, string) (bool, error)
 }
+
 type SQLStore struct{ DB *sql.DB }
 
 func (s SQLStore) Read(ctx context.Context, id string) (*Stored, error) {
@@ -37,6 +39,7 @@ func (s SQLStore) Read(ctx context.Context, id string) (*Stored, error) {
 	}
 	return stored, nil
 }
+
 func changed(result sql.Result, err error) (bool, error) {
 	if err != nil {
 		return false, err
@@ -44,6 +47,7 @@ func changed(result sql.Result, err error) (bool, error) {
 	n, err := result.RowsAffected()
 	return n == 1, err
 }
+
 func (s SQLStore) Claim(ctx context.Context, session bot.Session, expected int) (bool, error) {
 	payload, err := json.Marshal(session)
 	if err != nil {
@@ -54,6 +58,7 @@ func (s SQLStore) Claim(ctx context.Context, session bot.Session, expected int) 
 	}
 	return changed(s.DB.ExecContext(ctx, "UPDATE sessions SET revision = ?, state = ?, payload = ? WHERE id = ? AND revision = ? AND state = 'ready' AND expires > ?", session.Revision, session.State, string(payload), session.ID, expected, time.Now().Unix()))
 }
+
 func (s SQLStore) Finish(ctx context.Context, session bot.Session, previous, png string) (bool, error) {
 	payload, err := json.Marshal(session)
 	if err != nil {
@@ -65,6 +70,7 @@ func (s SQLStore) Finish(ctx context.Context, session bot.Session, previous, png
 	}
 	return changed(s.DB.ExecContext(ctx, "UPDATE sessions SET state = ?, payload = ?, png = ? WHERE id = ? AND revision = ? AND state = ?", session.State, string(payload), image, session.ID, session.Revision, previous))
 }
+
 func (s SQLStore) Purge(ctx context.Context) error {
 	_, err := s.DB.ExecContext(ctx, "DELETE FROM sessions WHERE expires <= ?", time.Now().Unix())
 	return err

@@ -19,12 +19,14 @@ type Discord struct {
 	Client            *http.Client
 	BaseURL, BotToken string
 }
+
 type DiscordError struct {
 	Status, Code int
 	Uncertain    bool
 }
 
 func (*DiscordError) Error() string { return "Discord request failed" }
+
 func (d Discord) request(ctx context.Context, method, path, contentType, auth string, body io.Reader) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, method, d.BaseURL+path, body)
 	if err != nil {
@@ -52,6 +54,7 @@ func (d Discord) request(ctx context.Context, method, path, contentType, auth st
 	}
 	return data, nil
 }
+
 func registrationError(err error) (string, bool) {
 	var failure *DiscordError
 	if !errors.As(err, &failure) || failure.Uncertain {
@@ -88,39 +91,53 @@ func (d Discord) Create(ctx context.Context, session bot.Session, png string) (E
 	}
 	return emoji, nil
 }
+
 func (d Discord) Edit(ctx context.Context, i bot.Interaction, data map[string]any, png []byte) error {
 	data["allowed_mentions"] = map[string]any{"parse": []string{}}
 	data["attachments"] = []any{}
+	body, contentType, err := encodeMessage(data, png)
+	if err != nil {
+		return err
+	}
+	_, err = d.request(ctx, "PATCH", "/webhooks/"+url.PathEscape(i.ApplicationID)+"/"+url.PathEscape(i.Token)+"/messages/@original", contentType, "", body)
+	return err
+}
+
+func encodeMessage(data map[string]any, png []byte) (*bytes.Buffer, string, error) {
 	var body bytes.Buffer
 	contentType := "application/json"
 	if len(png) > 0 {
 		data["attachments"] = []any{map[string]any{"id": 0, "filename": "emoji.png"}}
-		writer := multipart.NewWriter(&body)
-		contentType = writer.FormDataContentType()
-		payload, err := writer.CreateFormField("payload_json")
-		if err != nil {
-			return err
-		}
-		if err := json.NewEncoder(payload).Encode(data); err != nil {
-			return err
-		}
-		header := textproto.MIMEHeader{}
-		header.Set("Content-Disposition", `form-data; name="files[0]"; filename="emoji.png"`)
-		header.Set("Content-Type", "image/png")
-		header.Set("Content-Length", strconv.Itoa(len(png)))
-		part, err := writer.CreatePart(header)
-		if err != nil {
-			return err
-		}
-		if _, err := part.Write(png); err != nil {
-			return err
-		}
-		if err := writer.Close(); err != nil {
-			return err
-		}
+		contentType, err := writeImageMessage(&body, data, png)
+		return &body, contentType, err
 	} else if err := json.NewEncoder(&body).Encode(data); err != nil {
-		return err
+		return nil, "", err
 	}
-	_, err := d.request(ctx, "PATCH", "/webhooks/"+url.PathEscape(i.ApplicationID)+"/"+url.PathEscape(i.Token)+"/messages/@original", contentType, "", &body)
-	return err
+	return &body, contentType, nil
+}
+
+func writeImageMessage(body io.Writer, data map[string]any, png []byte) (string, error) {
+	writer := multipart.NewWriter(body)
+	payload, err := writer.CreateFormField("payload_json")
+	if err != nil {
+		return "", err
+	}
+	if err := json.NewEncoder(payload).Encode(data); err != nil {
+		return "", err
+	}
+	header := textproto.MIMEHeader{}
+	header.Set("Content-Disposition", `form-data; name="files[0]"; filename="emoji.png"`)
+	header.Set("Content-Type", "image/png")
+	header.Set("Content-Length", strconv.Itoa(len(png)))
+	part, err := writer.CreatePart(header)
+	if err != nil {
+		return "", err
+	}
+	if _, err := part.Write(png); err != nil {
+		return "", err
+	}
+	if err := writer.Close(); err != nil {
+		return "", err
+	}
+	return writer.FormDataContentType(), nil
 }
