@@ -26,8 +26,8 @@ import (
 // This test launches the real WASM Worker with an isolated local D1 database.
 // Discord alone is replaced with an HTTP server; no Cloudflare account is used.
 func TestWorker(t *testing.T) {
-	if os.Getenv("WORKER_INTEGRATION") != "1" {
-		t.Skip("run the test task after building the Worker")
+	if testing.Short() {
+		t.Skip("Worker integration test is skipped in short mode")
 	}
 	root, err := filepath.Abs("../..")
 	if err != nil {

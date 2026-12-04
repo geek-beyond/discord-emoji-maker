@@ -58,7 +58,7 @@ go build -trimpath -buildvcs=false -ldflags='-s -w' -o build/app.wasm .
 
 
 [tasks.test]
-env = { GOOS = "", GOARCH = "", WORKER_INTEGRATION = "1" }
+env = { GOOS = "", GOARCH = "" }
 run = "go test -count=1 -timeout=90s ./internal/..."
 
 [tasks.audit]
