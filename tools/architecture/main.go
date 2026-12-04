@@ -51,6 +51,14 @@ type config struct {
 // normalizeJSONC preserves strings while removing comments and trailing commas.
 func normalizeJSONC(src []byte) ([]byte, error) {
 	out := bytes.Clone(src)
+	if err := removeComments(out); err != nil {
+		return nil, err
+	}
+	removeTrailingCommas(out)
+	return out, nil
+}
+
+func removeComments(out []byte) error {
 	inString := false
 	for i := 0; i < len(out); i++ {
 		if inString {
@@ -83,13 +91,17 @@ func normalizeJSONC(src []byte) ([]byte, error) {
 				i++
 			}
 			if i+1 >= len(out) {
-				return nil, errors.New("unterminated JSONC comment")
+				return errors.New("unterminated JSONC comment")
 			}
 			out[i], out[i+1] = ' ', ' '
 			i++
 		}
 	}
-	inString = false
+	return nil
+}
+
+func removeTrailingCommas(out []byte) {
+	inString := false
 	for i := 0; i < len(out); i++ {
 		if inString {
 			switch out[i] {
@@ -114,7 +126,6 @@ func normalizeJSONC(src []byte) ([]byte, error) {
 			}
 		}
 	}
-	return out, nil
 }
 
 // Mermaid entity codes keep config values inside a quoted node label.
@@ -131,17 +142,29 @@ func label(value string) string {
 }
 
 func diagram(src []byte) ([]byte, error) {
-	clean, err := normalizeJSONC(src)
+	c, err := parseConfig(src)
 	if err != nil {
 		return nil, err
 	}
+	return renderDiagram(c), nil
+}
+
+func parseConfig(src []byte) (config, error) {
+	clean, err := normalizeJSONC(src)
+	if err != nil {
+		return config{}, err
+	}
 	var c config
 	if err := json.Unmarshal(clean, &c); err != nil {
-		return nil, err
+		return config{}, err
 	}
 	if c.Name == "" {
-		return nil, errors.New("worker name is required")
+		return config{}, errors.New("worker name is required")
 	}
+	return c, nil
+}
+
+func renderDiagram(c config) []byte {
 	var b strings.Builder
 	b.WriteString("<!-- Generated from wrangler.jsonc by the architecture task. Do not edit. -->\n\n# Cloudflare構成図\n\n[wrangler.jsonc](../wrangler.jsonc)から生成しています。更新方法と設定外の接続は[開発ガイド](../CONTRIBUTING.md#構成図)を参照してください。\n\n```mermaid\nflowchart LR\n  subgraph cloudflare[\"Cloudflare\"]\n")
 	fmt.Fprintf(&b, "    worker[\"Workers: %s\"]\n", label(c.Name))
@@ -172,7 +195,7 @@ func diagram(src []byte) ([]byte, error) {
 		fmt.Fprintf(&b, "    secrets[\"Workers Secrets: %s\"] -.-> worker\n", label(strings.Join(c.Secrets.Required, ", ")))
 	}
 	b.WriteString("  end\n```\n\n図はトップレベルのWorker名、workers.dev、D1、Queuesのproducerとconsumer、Cron、Observability、必須Secrets名を対象にしています。設定された接続を示しており、実行時の呼び出し順や保存内容は表していません。環境別設定、Discord APIへの通信、Workers BuildsとEvent Subscriptionsは図の対象外です。\n")
-	return []byte(b.String()), nil
+	return []byte(b.String())
 }
 
 func run() error {
@@ -180,7 +203,17 @@ func run() error {
 	output := flag.String("output", "docs/architecture.md", "Markdown output")
 	update := flag.Bool("update", false, "commit changed diagram to the current pull request")
 	flag.Parse()
-	src, err := os.ReadFile(*input)
+	if err := generateDiagram(*input, *output); err != nil {
+		return err
+	}
+	if *update {
+		return updateDiagram(*output, os.Getenv("GITHUB_REPOSITORY"), os.Getenv("GITHUB_EVENT_PATH"), command)
+	}
+	return nil
+}
+
+func generateDiagram(input, output string) error {
+	src, err := os.ReadFile(input)
 	if err != nil {
 		return err
 	}
@@ -188,16 +221,10 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(*output), 0755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(output), 0755); err != nil {
 		return err
 	}
-	if err := os.WriteFile(*output, result, 0644); err != nil {
-		return err
-	}
-	if *update {
-		return updateDiagram(*output, os.Getenv("GITHUB_REPOSITORY"), os.Getenv("GITHUB_EVENT_PATH"), command)
-	}
-	return nil
+	return os.WriteFile(output, result, 0644)
 }
 
 func main() {
