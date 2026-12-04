@@ -46,6 +46,15 @@ jobs:
         run: mise run build
       - name: Test Go code and Worker integration
         run: mise run test
+      - name: Generate Discord UI preview
+        run: mise run ui:preview
+      - name: Upload Discord UI preview
+        uses: actions/upload-artifact@v7.0.2 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+        with:
+          name: discord-ui-preview
+          path: build/ui-preview/index.html
+          retention-days: 14
+          if-no-files-found: error
   build:
     runs-on: ubuntu-26.04
     timeout-minutes: 3
