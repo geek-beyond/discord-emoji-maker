@@ -118,6 +118,7 @@ func TestValidation(t *testing.T) {
 func TestOpenAndCreate(t *testing.T) {
 	i := interaction(2, "")
 	i.Data.Name = "emoji"
+	i.Data.Options = []CommandOption{{Name: "create", Type: 1}}
 	r := Handle(i, nil, 1000)
 	if r.Response["type"] != 9 {
 		t.Fatal(r)
@@ -208,6 +209,7 @@ func TestPreviewControls(t *testing.T) {
 func TestModalFields(t *testing.T) {
 	create := interaction(2, "")
 	create.Data.Name = "emoji"
+	create.Data.Options = []CommandOption{{Name: "create", Type: 1}}
 	for _, tc := range []struct {
 		name    string
 		i       Interaction
@@ -287,7 +289,8 @@ func TestHelp(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			i := interaction(2, "")
-			i.Data.Name = "help"
+			i.Data.Name = "emoji"
+			i.Data.Options = []CommandOption{{Name: "help", Type: 1}}
 			i.Member.Permissions = tc.permissions
 			result := Handle(i, nil, 1000)
 			if result.Response["type"] != 4 || result.Action != "" || result.Session != nil {
@@ -298,10 +301,40 @@ func TestHelp(t *testing.T) {
 				t.Fatal("help must be ephemeral")
 			}
 			content := data["content"].(string)
-			for _, want := range []string{"/emoji", "了解\nです", "文字色・縁色", "縁なし", "30文字", "最大3行", "2〜32文字", "30分", "権限"} {
+			for _, want := range []string{"/emoji create", "了解\nです", "文字色・縁色", "縁なし", "30文字", "最大3行", "2〜32文字", "30分", "権限"} {
 				if !strings.Contains(content, want) {
 					t.Errorf("help is missing %q", want)
 				}
+			}
+		})
+	}
+}
+
+func TestCommandGuards(t *testing.T) {
+	for _, tc := range []struct {
+		name, command, permissions string
+		options                    []CommandOption
+		want                       string
+	}{
+		{"base command", "emoji", "8", nil, "/emoji create"},
+		{"unknown subcommand", "emoji", "8", []CommandOption{{Name: "unknown", Type: 1}}, "/emoji create"},
+		{"wrong option type", "emoji", "0", []CommandOption{{Name: "help", Type: 3}}, "/emoji create"},
+		{"multiple subcommands", "emoji", "8", []CommandOption{{Name: "create", Type: 1}, {Name: "help", Type: 1}}, "/emoji create"},
+		{"different command", "other", "8", []CommandOption{{Name: "create", Type: 1}}, "/emoji create"},
+		{"create without permission", "emoji", "0", []CommandOption{{Name: "create", Type: 1}}, "権限が必要"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			i := interaction(2, "")
+			i.Data.Name = tc.command
+			i.Data.Options = tc.options
+			i.Member.Permissions = tc.permissions
+			result := Handle(i, nil, 1000)
+			if result.Response["type"] != 4 || result.Action != "" || result.Session != nil {
+				t.Fatalf("unexpected command response: %+v", result)
+			}
+			data := result.Response["data"].(map[string]any)
+			if !strings.Contains(data["content"].(string), tc.want) {
+				t.Fatalf("unexpected command message: %v", data)
 			}
 		})
 	}
