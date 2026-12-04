@@ -27,8 +27,17 @@ func (d Client) SyncBuildEvent(ctx context.Context, body []byte, applicationID s
 	if json.Unmarshal(body, &event) != nil {
 		return errors.New("invalid build event")
 	}
-	if event.Type != "cf.workersBuilds.worker.build.succeeded" || event.Source.Type != "workersBuilds.worker" || event.Source.WorkerName != "discord-emoji-maker" || event.Payload.Status != "success" || event.Payload.Outcome != "success" || event.Payload.Trigger.Branch != "main" || event.Payload.Trigger.Repo != "discord-emoji-maker" || event.Payload.Trigger.Owner != "geek-beyond" {
+	switch {
+	case event.Type == "cf.workersBuilds.worker.build.succeeded" &&
+		event.Source.Type == "workersBuilds.worker" &&
+		event.Source.WorkerName == "discord-emoji-maker" &&
+		event.Payload.Status == "success" &&
+		event.Payload.Outcome == "success" &&
+		event.Payload.Trigger.Branch == "main" &&
+		event.Payload.Trigger.Repo == "discord-emoji-maker" &&
+		event.Payload.Trigger.Owner == "geek-beyond":
+		return d.SyncCommands(ctx, applicationID)
+	default:
 		return nil
 	}
-	return d.SyncCommands(ctx, applicationID)
 }
