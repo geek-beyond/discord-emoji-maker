@@ -44,11 +44,11 @@ PRをmainへマージした後、既存Workerの**Settings → Builds**でリポ
 | Production branch | `main` |
 | Root directory | `/` |
 
-Build環境にはmise 2026.11.14を導入し、プロジェクトのツールを準備します。Go・Node.js・Wranglerのバージョンは`mise.toml`から取得します。
+Build環境ではmiseを導入せず、Go・Node.jsのバージョンをBuild variablesで指定します。バージョンは`mise.toml`に合わせます。
 
-配置処理はD1のmigration適用後にWranglerでWorkerを配置する順序にします。Wranglerのカスタムビルドから`build`が呼ばれるため、配置前に別のビルドを重ねる必要はありません。検査はGitHub Actionsのworkflowで管理します。
+Build commandで`build` taskと同じWASMとWorkers用JavaScriptの生成処理を実行します。Deploy commandではD1のmigration適用後にWranglerでWorkerを配置します。Wranglerからのカスタムビルドは実行しません。ローカルの`dev`は起動前に`build`を実行します。検査はGitHub Actionsのworkflowで管理します。
 
-Wranglerの間接依存`ws`は導入後に修正版8.23.0へ固定します。`audit`ではgovulncheckでGoの依存を監査します。
+ローカルとGitHub Actionsでは、miseで導入するWranglerの間接依存`ws`を修正版8.23.0へ固定します。`audit`ではgovulncheckでGoの依存を監査します。
 
 非productionブランチの自動配置は無効にします。別のD1・Discordアプリを用意した後で有効にしてください。コマンド登録は配置とは別の初回操作です。
 

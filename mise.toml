@@ -35,6 +35,7 @@ fi
 '''
 
 [tasks.dev]
+depends = ["build"]
 run = "wrangler dev"
 
 [tasks.check]
