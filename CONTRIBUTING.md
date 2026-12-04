@@ -8,7 +8,7 @@ miseでツールを導入した後、`hooks:install`でGit hooksを有効にし�
 
 ローカルでは`.dev.vars.example`を元に認証情報を用意し、ローカルD1へスキーマを適用してから`dev`で起動します。
 
-`check`はgofmt・go vetと、WASM・ホスト環境それぞれのgolangci-lint、go-arch-lintによる依存構造の検査を実行します。
+`check`はgofmtと、WASM・ホスト環境それぞれのgolangci-lint（govetを含む）、go-arch-lintによる依存構造の検査を実行します。
 
 pre-commitは`check`、pre-pushは`check:all`を実行します。GitHub Actionsではworkflowに検査の順序を記載します。結合テストは実際のWASMとテスト専用のローカルD1を使い、Discord APIはGoのHTTPサーバーへ差し替えます。
 

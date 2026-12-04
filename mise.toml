@@ -43,7 +43,7 @@ run = "wrangler dev"
 
 [tasks.check]
 env = { GOOS = "js", GOARCH = "wasm" }
-description = "Goの整形・go vet・golangci-lint・依存構造を検査する"
+description = "Goの整形・golangci-lint・依存構造を検査する"
 run = '''
 set -eu
 unformatted="$(gofmt -l main.go internal)"
@@ -51,7 +51,6 @@ if [ -n "$unformatted" ]; then
   echo "$unformatted"
   exit 1
 fi
-go vet ./...
 golangci-lint run ./...
 env -u GOOS -u GOARCH golangci-lint run ./internal/...
 go-arch-lint check

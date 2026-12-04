@@ -27,7 +27,7 @@ jobs:
           install: true
       - &verify-actions-lock
         uses: github/gh-actions-lock@verify/v0.5.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
-      - name: Check Go formatting, vet, golangci-lint, and architecture
+      - name: Check Go formatting, golangci-lint, and architecture
         run: mise run check
       - name: Audit dependencies
         run: mise run audit
