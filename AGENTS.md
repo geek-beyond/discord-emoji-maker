@@ -5,7 +5,7 @@
 - ベンチマーク用の実装・設定・ログ・記録は一切追加しない。
 - アプリケーションは`syumai/workers-go`を使ってGoで実装する。手書きのTypeScriptやWASM接続コードを追加せず、Workers接続用JavaScriptはビルド時の生成物とする。
 - 開発・検査・ビルド・Git hooksとWranglerの導入はmiseで管理する。`package.json`・npm/pnpmのlockfile・`.npmrc`・`scripts/`は作らず、初回だけのCloudflare操作をtaskへ増やさない。
-- ツールと依存は公開から7日以上経過した安定版のうち、利用可能な最新を優先する。miseの`minimum_release_age = "7d"`とnpmインストール用の環境変数で待機期間を指定し、推移的な依存の脆弱性も確認する。
+- ツールと依存は公開から7日以上経過した安定版のうち、利用可能な最新を優先する。miseの`minimum_release_age = "7d"`とインストール時の`--min-release-age=7`で待機期間を指定し、推移的な依存の脆弱性も確認する。
 - Goの整形と静的検査にはgofmtとgo vetを使う。JavaScript/TypeScript用のlint・formatツールとpnpmは導入しない。Git hooksからCIと同じ検査を実行する。
 - 結合テストは対象パッケージ内のGoテストに置き、`tests/`ディレクトリを作らない。Wrangler上の実際のWASMと隔離したローカルD1を使い、Discord APIはGoのHTTPサーバーへ差し替える。
 - `.gitignore`のテンプレート生成には`gh ignore`を使う。

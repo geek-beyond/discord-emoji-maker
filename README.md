@@ -38,7 +38,7 @@ D1には30分間の操作状態とプレビュー画像を保存します。revi
 
 pre-commitは`mise run check`、pre-pushは`mise run check:all`を実行します。GitHub Actionsでも同じtasksを名前付きステップで実行します。`check:all`はGo・画像生成・Workerの結合確認、依存の脆弱性検査、Actionsの検査を含みます。結合テストもGoで記述し、Wrangler上のWASMとテスト専用のローカルD1を使います。Discord APIはGoのHTTPサーバーへ差し替えます。単独実行は`mise run build`の後に`mise run test:worker`です。Go単体テストは`mise run test:go`で実行します。ルートの`main.go`はWASM専用で、WASM向けのgo vet・ビルド・結合テストで検証します。
 
-Go・Node.js・Wranglerは`mise.toml`で固定します。ツールの待機期間はmiseの`minimum_release_age = "7d"`、Wranglerのnpm依存は`npm_config_min_release_age = "7"`で指定します。Actionsはバージョンタグを使い、実行コミットを[actions.lock](.github/workflows/actions.lock)で固定します。更新時は`gh actions-lock`を実行して差分を確認してください。
+Go・Node.js・Wranglerは`mise.toml`で固定します。ツールの待機期間はmiseの`minimum_release_age = "7d"`、Wranglerの間接依存は導入時の`--min-release-age=7`で指定します。Actionsはバージョンタグを使い、実行コミットを[actions.lock](.github/workflows/actions.lock)で固定します。更新時は`gh actions-lock`を実行して差分を確認してください。
 
 [第三者ライセンス](THIRD_PARTY_NOTICES.md)も収録しています。
 

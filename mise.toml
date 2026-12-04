@@ -1,10 +1,6 @@
 [settings]
 minimum_release_age = "7d"
 
-[env]
-npm_config_min_release_age = "7"
-npm_config_ignore_scripts = "true"
-
 [tools]
 go = "1.27.4"
 node = "26.13.1"
@@ -17,7 +13,7 @@ if [ ! -f "$tool_root/package-lock.json" ]; then
   rm -rf "$tool_root/node_modules"
 fi
 npm pkg set overrides.ws=8.23.0 --prefix "$tool_root"
-npm install --prefix "$tool_root" --ignore-scripts --no-audit
+npm install --prefix "$tool_root" --min-release-age=7 --ignore-scripts --no-audit
 ''' } }
 
 [tasks.init]
