@@ -14,19 +14,21 @@ import (
 	"github.com/geek-beyond/discord-emoji-maker/internal/bot"
 )
 
+// DiscordAPI supplies the external operations used by the application.
+type DiscordAPI interface {
+	Create(context.Context, bot.Session, string) (bot.Emoji, error)
+	Edit(context.Context, bot.Interaction, map[string]any, []byte) error
+}
+
 type Handler struct {
 	ApplicationID, PublicKey string
 	Store                    Store
-	Discord                  Discord
+	Discord                  DiscordAPI
 	Render                   func(bot.Session) ([]byte, error)
 	Background               func(func())
 }
 
 var sessionID = regexp.MustCompile(`^\d{1,32}$`)
-
-func message(content string) map[string]any {
-	return map[string]any{"content": content, "components": []any{}, "embeds": []any{}}
-}
 
 func respond(w http.ResponseWriter, data any) {
 	w.Header().Set("Content-Type", "application/json")
@@ -34,7 +36,7 @@ func respond(w http.ResponseWriter, data any) {
 }
 
 func ephemeral(w http.ResponseWriter, content string) {
-	data := message(content)
+	data := bot.Message(content)
 	data["flags"] = 64
 	data["allowed_mentions"] = map[string]any{"parse": []string{}}
 	respond(w, map[string]any{"type": 4, "data": data})

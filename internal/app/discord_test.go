@@ -42,7 +42,9 @@ func TestRegistrationFailures(t *testing.T) {
 			if err == nil {
 				t.Fatal("expected failure")
 			}
-			content, uncertain := registrationError(err)
+			result := bot.RegistrationCompleted(bot.Session{}, bot.Emoji{}, err)
+			content := result.Response["content"].(string)
+			uncertain := result.Session.State == "unknown"
 			if uncertain != tc.uncertain || !strings.Contains(content, tc.content) {
 				t.Fatalf("%q uncertain=%v", content, uncertain)
 			}
@@ -54,7 +56,7 @@ func TestNetworkFailureIsUncertain(t *testing.T) {
 	cancel()
 	d := Discord{Client: http.DefaultClient, BaseURL: "https://discord.invalid"}
 	_, err := d.Create(ctx, bot.Session{}, "png")
-	var failure *DiscordError
+	var failure *bot.DiscordError
 	if !errors.As(err, &failure) || !failure.Uncertain {
 		t.Fatal("transport error must prohibit retry")
 	}
@@ -83,7 +85,7 @@ func TestEditMultipart(t *testing.T) {
 	}))
 	defer server.Close()
 	d := Discord{Client: server.Client(), BaseURL: server.URL}
-	if err := d.Edit(context.Background(), bot.Interaction{ApplicationID: "app", Token: "token"}, message("preview"), []byte("png")); err != nil {
+	if err := d.Edit(context.Background(), bot.Interaction{ApplicationID: "app", Token: "token"}, bot.Message("preview"), []byte("png")); err != nil {
 		t.Fatal(err)
 	}
 }

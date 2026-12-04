@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -20,17 +19,10 @@ type Discord struct {
 	BaseURL, BotToken string
 }
 
-type DiscordError struct {
-	Status, Code int
-	Uncertain    bool
-}
-
-func (*DiscordError) Error() string { return "Discord request failed" }
-
 func (d Discord) request(ctx context.Context, method, path, contentType, auth string, body io.Reader) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, method, d.BaseURL+path, body)
 	if err != nil {
-		return nil, &DiscordError{Uncertain: true}
+		return nil, &bot.DiscordError{Uncertain: true}
 	}
 	req.Header.Set("Content-Type", contentType)
 	if auth != "" {
@@ -38,56 +30,32 @@ func (d Discord) request(ctx context.Context, method, path, contentType, auth st
 	}
 	response, err := d.Client.Do(req)
 	if err != nil {
-		return nil, &DiscordError{Uncertain: true}
+		return nil, &bot.DiscordError{Uncertain: true}
 	}
 	defer response.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
 	if err != nil {
-		return nil, &DiscordError{Uncertain: true}
+		return nil, &bot.DiscordError{Uncertain: true}
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		var value struct {
 			Code int `json:"code"`
 		}
 		_ = json.Unmarshal(data, &value)
-		return nil, &DiscordError{Status: response.StatusCode, Code: value.Code, Uncertain: response.StatusCode >= 500}
+		return nil, &bot.DiscordError{Status: response.StatusCode, Code: value.Code, Uncertain: response.StatusCode >= 500}
 	}
 	return data, nil
 }
 
-func registrationError(err error) (string, bool) {
-	var failure *DiscordError
-	if !errors.As(err, &failure) || failure.Uncertain {
-		return "登録結果を確認できませんでした。サーバーの絵文字一覧を確認してください。重複を避けるため、この画面から再登録はできません。", true
-	}
-	switch {
-	case failure.Status == 403:
-		return "Botの絵文字作成権限を確認してください。", false
-	case failure.Code == 30008:
-		return "サーバーの絵文字登録枠がいっぱいです。", false
-	case failure.Status == 429:
-		return "Discordの登録制限に達しました。しばらく待ってから再試行してください。", false
-	case failure.Status == 401:
-		return "Botの認証設定を確認してください。", false
-	default:
-		return "登録できませんでした。入力とサーバーの設定を確認してから再試行してください。", false
-	}
-}
-
-type Emoji struct {
-	ID   string `json:"id"`
-	Name string `json:"name"`
-}
-
-func (d Discord) Create(ctx context.Context, session bot.Session, png string) (Emoji, error) {
+func (d Discord) Create(ctx context.Context, session bot.Session, png string) (bot.Emoji, error) {
 	body, _ := json.Marshal(map[string]string{"name": session.Name, "image": "data:image/png;base64," + png})
 	data, err := d.request(ctx, "POST", "/guilds/"+url.PathEscape(session.GuildID)+"/emojis", "application/json", "Bot "+d.BotToken, bytes.NewReader(body))
 	if err != nil {
-		return Emoji{}, err
+		return bot.Emoji{}, err
 	}
-	var emoji Emoji
+	var emoji bot.Emoji
 	if json.Unmarshal(data, &emoji) != nil || emoji.ID == "" || emoji.Name == "" {
-		return Emoji{}, &DiscordError{Uncertain: true}
+		return bot.Emoji{}, &bot.DiscordError{Uncertain: true}
 	}
 	return emoji, nil
 }
