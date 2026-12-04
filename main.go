@@ -10,7 +10,7 @@ import (
 	"github.com/geek-beyond/discord-emoji-maker/internal/discord"
 	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 	"github.com/geek-beyond/discord-emoji-maker/internal/renderer"
-	"github.com/geek-beyond/discord-emoji-maker/internal/sessionstore"
+	"github.com/geek-beyond/discord-emoji-maker/internal/session"
 	"github.com/syumai/workers-go"
 	"github.com/syumai/workers-go/cloudflare"
 	"github.com/syumai/workers-go/cloudflare/cron"
@@ -24,7 +24,7 @@ func main() {
 	if err != nil {
 		log.Fatal("D1 binding unavailable")
 	}
-	store := sessionstore.Store{DB: sql.OpenDB(connector)}
+	store := session.Store{DB: sql.OpenDB(connector)}
 	client := fetch.NewClient().HTTPClient(fetch.RedirectModeManual)
 	client.Timeout = 12 * time.Second
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
