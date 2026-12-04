@@ -78,7 +78,7 @@ func TestEditMultipart(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		defer file.Close()
+		defer func() { _ = file.Close() }()
 		data, _ := io.ReadAll(file)
 		if string(data) != "png" || header.Header.Get("Content-Type") != "image/png" {
 			t.Error("incorrect attachment")

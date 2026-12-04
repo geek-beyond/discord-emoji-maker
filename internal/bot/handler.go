@@ -69,11 +69,11 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.Method != "POST" {
 		w.Header().Set("Allow", "POST")
-		http.Error(w, "Method not allowed", 405)
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 	if h.PublicKey == "" || h.ApplicationID == "" {
-		http.Error(w, "Not configured", 503)
+		http.Error(w, "Not configured", http.StatusServiceUnavailable)
 		return
 	}
 	i, ok := h.readInteraction(w, r)
@@ -88,10 +88,10 @@ func (h *Handler) readInteraction(w http.ResponseWriter, r *http.Request) (emoji
 	if body == nil {
 		body = http.NoBody
 	}
-	defer body.Close()
+	defer func() { _ = body.Close() }()
 	raw, err := io.ReadAll(io.LimitReader(body, 32769))
 	if len(raw) > 32768 {
-		http.Error(w, "Invalid body", 413)
+		http.Error(w, "Invalid body", http.StatusRequestEntityTooLarge)
 		return emoji.Interaction{}, false
 	}
 	if err != nil || !utf8.Valid(raw) {
@@ -99,7 +99,7 @@ func (h *Handler) readInteraction(w http.ResponseWriter, r *http.Request) (emoji
 		return emoji.Interaction{}, false
 	}
 	if !emoji.Verify(raw, h.PublicKey, r.Header.Get("X-Signature-Ed25519"), r.Header.Get("X-Signature-Timestamp"), time.Now().Unix()) {
-		http.Error(w, "Invalid signature", 401)
+		http.Error(w, "Invalid signature", http.StatusUnauthorized)
 		return emoji.Interaction{}, false
 	}
 	i, err := emoji.DecodeInteraction(string(raw))
@@ -108,7 +108,7 @@ func (h *Handler) readInteraction(w http.ResponseWriter, r *http.Request) (emoji
 		return emoji.Interaction{}, false
 	}
 	if i.ApplicationID != h.ApplicationID {
-		http.Error(w, "Invalid application", 401)
+		http.Error(w, "Invalid application", http.StatusUnauthorized)
 		return emoji.Interaction{}, false
 	}
 	return i, true

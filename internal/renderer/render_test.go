@@ -83,7 +83,7 @@ func Test_drawTextMask(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer a.face.Close()
+			defer func() { _ = a.face.Close() }()
 			if !a.fits {
 				t.Fatal("text does not fit")
 			}

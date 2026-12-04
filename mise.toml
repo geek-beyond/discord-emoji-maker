@@ -2,12 +2,13 @@
 minimum_release_age = "7d"
 
 [env]
-GOOS = "js"
-GOARCH = "wasm"
+CGO_ENABLED = "0"
 
 [tools]
 go = "1.27.4"
 node = "26.13.1"
+"go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint" = "2.15.0"
+"go:github.com/fe3dback/go-arch-lint" = "1.19.2"
 
 # GHSA-37g9-w4hg-h9qr: override Wrangler's transitive ws dependency.
 "npm:wrangler" = { version = "4.168.0", postinstall = { when = "always", run = '''
@@ -41,7 +42,8 @@ depends = ["build"]
 run = "wrangler dev"
 
 [tasks.check]
-description = "Goの整形とgo vetを検査する"
+env = { GOOS = "js", GOARCH = "wasm" }
+description = "Goの整形・go vet・golangci-lint・依存構造を検査する"
 run = '''
 set -eu
 unformatted="$(gofmt -l main.go internal)"
@@ -50,9 +52,13 @@ if [ -n "$unformatted" ]; then
   exit 1
 fi
 go vet ./...
+golangci-lint run ./...
+env -u GOOS -u GOARCH golangci-lint run ./internal/...
+go-arch-lint check
 '''
 
 [tasks.build]
+env = { GOOS = "js", GOARCH = "wasm" }
 description = "Go WASMとWorkers用JavaScriptを生成する"
 run = '''
 set -eu
@@ -68,6 +74,7 @@ env = { GOOS = "", GOARCH = "" }
 run = "go test -count=1 -timeout=90s ./internal/..."
 
 [tasks.audit]
+env = { GOOS = "js", GOARCH = "wasm" }
 description = "govulncheckでGo依存の脆弱性を検査する"
 run = '''
 set -eu

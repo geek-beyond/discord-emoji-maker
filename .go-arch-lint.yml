@@ -1,0 +1,27 @@
+version: 3
+
+components:
+  main: { in: . }
+  bot: { in: internal/bot }
+  discord: { in: internal/discord }
+  emoji: { in: internal/emoji }
+  renderer: { in: internal/renderer }
+  session: { in: internal/session }
+
+vendors:
+  workers: { in: [github.com/syumai/workers-go, github.com/syumai/workers-go/**] }
+  image: { in: golang.org/x/image/** }
+
+deps:
+  main:
+    mayDependOn: [bot, discord, emoji, renderer, session]
+    canUse: [workers]
+  bot:
+    mayDependOn: [emoji]
+  discord:
+    mayDependOn: [emoji]
+  renderer:
+    mayDependOn: [emoji]
+    canUse: [image]
+  session:
+    mayDependOn: [bot, emoji]

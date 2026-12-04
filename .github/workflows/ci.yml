@@ -8,7 +8,7 @@ concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  check:
+  lint:
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
@@ -24,13 +24,47 @@ jobs:
           cache: false
           install: true
       - uses: github/gh-actions-lock@verify/v0.5.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
-      - name: Check Go formatting and vet
+      - name: Check Go formatting, vet, golangci-lint, and architecture
         run: mise run check
-      - name: Build Worker and Go WASM
-        run: mise run build
-      - name: Test Go code and Worker integration
-        run: mise run test
       - name: Audit dependencies
         run: mise run audit
       - name: Check GitHub Actions
         run: mise run check:actions
+  test:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v5.3.0 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+        with:
+          version: 2026.11.14
+          minimum_release_age: 7d
+          cache: false
+          install: true
+      - uses: github/gh-actions-lock@verify/v0.5.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+      - name: Build Worker and Go WASM for integration tests
+        run: mise run build
+      - name: Test Go code and Worker integration
+        run: mise run test
+  build:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+        with:
+          persist-credentials: false
+      - uses: jdx/mise-action@v5.3.0 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+        with:
+          version: 2026.11.14
+          minimum_release_age: 7d
+          cache: false
+          install: true
+      - uses: github/gh-actions-lock@verify/v0.5.1 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+      - name: Build Worker and Go WASM
+        run: mise run build
