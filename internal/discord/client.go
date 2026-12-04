@@ -32,7 +32,7 @@ func (d Client) request(ctx context.Context, method, path, contentType, auth str
 	if err != nil {
 		return nil, &emoji.DiscordError{Uncertain: true}
 	}
-	defer response.Body.Close()
+	defer func() { _ = response.Body.Close() }()
 	data, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
 	if err != nil {
 		return nil, &emoji.DiscordError{Uncertain: true}

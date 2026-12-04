@@ -2,11 +2,13 @@
 
 ## セットアップ
 
-[DiscordとCloudflareの設定手順](docs/setup.md)を参照してください。ツールの導入とtaskの用途・実行処理は[mise.toml](mise.toml)で管理します。Go・Node.js・Wranglerのバージョンと、公開から7日間の待機期間もここで指定します。
+[DiscordとCloudflareの設定手順](docs/setup.md)を参照してください。ツールの導入とtaskの用途・実行処理は[mise.toml](mise.toml)で管理します。Go・Node.js・Wrangler・golangci-lint・go-arch-lintのバージョンと、公開から7日間の待機期間もここで指定します。
 
 miseでツールを導入した後、`hooks:install`でGit hooksを有効にします。Git 2.54以上とGitHub CLI、`gh-actions-lock`拡張が必要です。
 
 ローカルでは`.dev.vars.example`を元に認証情報を用意し、ローカルD1へスキーマを適用してから`dev`で起動します。
+
+`check`はgofmtと、WASM・ホスト環境それぞれのgolangci-lint（govetを含む）、go-arch-lintによる依存構造の検査を実行します。
 
 pre-commitは`check`、pre-pushは`check:all`を実行します。GitHub Actionsではworkflowに検査の順序を記載します。結合テストは実際のWASMとテスト専用のローカルD1を使い、Discord APIはGoのHTTPサーバーへ差し替えます。
 

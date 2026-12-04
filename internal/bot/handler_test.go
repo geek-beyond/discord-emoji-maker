@@ -102,7 +102,7 @@ func TestWorker(t *testing.T) {
 					w.WriteHeader(400)
 					return
 				}
-				defer r.MultipartForm.RemoveAll()
+				defer func() { _ = r.MultipartForm.RemoveAll() }()
 				var payload struct {
 					Attachments     []struct{ Filename string }
 					AllowedMentions struct{ Parse []string } `json:"allowed_mentions"`
@@ -119,7 +119,7 @@ func TestWorker(t *testing.T) {
 					w.WriteHeader(400)
 					return
 				}
-				defer file.Close()
+				defer func() { _ = file.Close() }()
 				if header.Header.Get("Content-Type") != "image/png" {
 					t.Error("invalid image content type")
 				}
@@ -202,7 +202,7 @@ func TestWorker(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer logFile.Close()
+	defer func() { _ = logFile.Close() }()
 	worker := command(ctx, "dev", "--config", config, "--local", "--persist-to", state, "--ip", "127.0.0.1", "--port", strconv.Itoa(port), "--inspector-port", "0", "--show-interactive-dev-session=false")
 	worker.Stdout, worker.Stderr = logFile, logFile
 	if err := worker.Start(); err != nil {
@@ -210,8 +210,11 @@ func TestWorker(t *testing.T) {
 	}
 	defer func() {
 		_ = worker.Process.Signal(os.Interrupt)
-		done := make(chan error, 1)
-		go func() { done <- worker.Wait() }()
+		done := make(chan struct{})
+		go func() {
+			_ = worker.Wait()
+			close(done)
+		}()
 		select {
 		case <-done:
 		case <-time.After(5 * time.Second):
@@ -262,7 +265,7 @@ func TestWorker(t *testing.T) {
 		if err != nil {
 			return id, 0, err
 		}
-		defer response.Body.Close()
+		defer func() { _ = response.Body.Close() }()
 		if response.StatusCode != 200 {
 			return id, 0, fmt.Errorf("interaction HTTP %d", response.StatusCode)
 		}

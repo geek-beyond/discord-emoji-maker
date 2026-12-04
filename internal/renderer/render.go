@@ -84,7 +84,7 @@ func (r *Renderer) Render(s emoji.Session) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer a.face.Close()
+	defer func() { _ = a.face.Close() }()
 
 	mask := drawTextMask(a)
 	dst := colorizeMask(mask, s.Color, s.Outline)
@@ -114,7 +114,7 @@ func (r *Renderer) fitText(text string) (arrangement, error) {
 			return arrangement{}, err
 		}
 		fits := a.fits
-		a.face.Close()
+		_ = a.face.Close()
 		if fits {
 			low = mid
 		} else {
