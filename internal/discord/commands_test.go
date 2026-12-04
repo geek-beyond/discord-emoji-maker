@@ -63,7 +63,7 @@ func TestSyncBuildEvent(t *testing.T) {
 		name, field, value string
 		wantCalls          int
 	}{
-		{"production", "", "", 1}, {"preview", "branch", "feature", 0}, {"other worker", "workerName", "other", 0}, {"failed", "type", "cf.workersBuilds.worker.build.failed", 0}, {"not deployed", "status", "running", 0}, {"other repository", "repoName", "other", 0},
+		{"production", "", "", 1}, {"preview", "branch", "feature", 0}, {"other worker", "workerName", "other", 0}, {"failed", "type", "cf.workersBuilds.worker.build.failed", 0}, {"stopped successful build", "status", "stopped", 1}, {"missing repository metadata", "repoName", "", 1},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			calls := 0
@@ -83,5 +83,38 @@ func TestSyncBuildEvent(t *testing.T) {
 				t.Fatalf("calls=%d err=%v", calls, err)
 			}
 		})
+	}
+}
+
+func TestSuccessfulBuildUpdatesChangedCommand(t *testing.T) {
+	current := `[{"type":1,"name":"emoji","description":"old","options":[{"type":1,"name":"create","description":"old"}]}]`
+	writes := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet {
+			_, _ = w.Write([]byte(current))
+			return
+		}
+		var command Command
+		if err := json.NewDecoder(r.Body).Decode(&command); err != nil {
+			t.Error(err)
+		}
+		if command.Options[0].Name != "new" || command.Options[1].Name != "help" {
+			t.Errorf("unexpected options: %+v", command.Options)
+		}
+		writes++
+		data, _ := json.Marshal([]Command{command})
+		current = string(data)
+		_, _ = w.Write([]byte(`{}`))
+	}))
+	defer server.Close()
+	client := Client{Client: server.Client(), BaseURL: server.URL, BotToken: "token"}
+	event := []byte(`{"type":"cf.workersBuilds.worker.build.succeeded","source":{"type":"workersBuilds.worker","workerName":"discord-emoji-maker"},"payload":{"status":"stopped","buildTriggerMetadata":{"branch":"main"}}}`)
+	for range 2 {
+		if err := client.SyncBuildEvent(t.Context(), event, "app"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if writes != 1 {
+		t.Fatalf("writes=%d, want 1", writes)
 	}
 }
