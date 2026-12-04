@@ -1,0 +1,273 @@
+package emoji
+
+import (
+	"crypto/ed25519"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"regexp"
+	"strconv"
+	"strings"
+	"unicode"
+	"unicode/utf8"
+)
+
+type Component struct {
+	Type       int         `json:"type"`
+	CustomID   string      `json:"custom_id"`
+	Value      string      `json:"value"`
+	Values     []string    `json:"values"`
+	Components []Component `json:"components"`
+	Component  *Component  `json:"component"`
+}
+type Interaction struct {
+	ApplicationID  string `json:"application_id"`
+	Token          string `json:"token"`
+	ID             string `json:"id"`
+	Type           int    `json:"type"`
+	GuildID        string `json:"guild_id"`
+	AppPermissions string `json:"app_permissions"`
+	Member         struct {
+		User struct {
+			ID string `json:"id"`
+		} `json:"user"`
+		Permissions string `json:"permissions"`
+	} `json:"member"`
+	Data struct {
+		Name       string      `json:"name"`
+		CustomID   string      `json:"custom_id"`
+		Values     []string    `json:"values"`
+		Components []Component `json:"components"`
+	} `json:"data"`
+}
+type Session struct {
+	ID       string `json:"id"`
+	GuildID  string `json:"guildId"`
+	OwnerID  string `json:"ownerId"`
+	Revision int    `json:"revision"`
+	State    string `json:"state"`
+	Expires  int64  `json:"expires"`
+	Text     string `json:"text"`
+	Name     string `json:"name"`
+	Color    string `json:"color"`
+	Outline  string `json:"outline"`
+}
+type Result struct {
+	Response         map[string]any `json:"response"`
+	Action           string         `json:"action,omitempty"`
+	Session          *Session       `json:"session,omitempty"`
+	ExpectedRevision int            `json:"expectedRevision"`
+}
+type PaletteColor struct{ Name, Hex, Emoji string }
+
+var Palette = []PaletteColor{{"白", "#ffffff", "⬜"}, {"黒", "#111111", "⬛"}, {"赤", "#ef4444", "🟥"}, {"橙", "#f97316", "🟧"}, {"黄", "#facc15", "🟨"}, {"緑", "#22c55e", "🟩"}, {"水色", "#38bdf8", "🩵"}, {"青", "#3b82f6", "🟦"}, {"紫", "#a855f7", "🟪"}, {"桃", "#ec4899", "🩷"}}
+var emojiName = regexp.MustCompile(`^[A-Za-z0-9_]{2,32}$`)
+var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
+func Verify(body []byte, publicKey, signature, timestamp string, now int64) bool {
+	key, e1 := hex.DecodeString(publicKey)
+	sig, e2 := hex.DecodeString(signature)
+	t, e3 := strconv.ParseInt(timestamp, 10, 64)
+	if e1 != nil || e2 != nil || e3 != nil || len(key) != ed25519.PublicKeySize || len(sig) != ed25519.SignatureSize || t < now-300 || t > now+300 {
+		return false
+	}
+	message := append([]byte(timestamp), body...)
+	return ed25519.Verify(key, message, sig)
+}
+func CanCreate(permissions string) bool {
+	p, err := strconv.ParseUint(permissions, 10, 64)
+	return err == nil && p&((1<<3)|(1<<30)|(1<<43)) != 0
+}
+func Validate(s Session) error {
+	if !emojiName.MatchString(s.Name) {
+		return errors.New("絵文字名は英数字・アンダースコアの2〜32文字にしてください。")
+	}
+	if strings.TrimSpace(s.Text) == "" || utf8.RuneCountInString(strings.ReplaceAll(s.Text, "\n", "")) > 30 || len(strings.Split(s.Text, "\n")) > 3 {
+		return errors.New("テキストは空欄にせず、合計30文字・最大3行にしてください。")
+	}
+	for line := range strings.SplitSeq(s.Text, "\n") {
+		if strings.TrimSpace(line) == "" {
+			return errors.New("空の行は使えません。")
+		}
+	}
+	for _, r := range s.Text {
+		if r != '\n' && (unicode.IsControl(r) || unicode.Is(unicode.Cf, r)) {
+			return errors.New("制御文字や不可視の書式文字は使えません。")
+		}
+	}
+	if !hexColor.MatchString(s.Color) || (s.Outline != "" && !hexColor.MatchString(s.Outline)) {
+		return errors.New("色は #RRGGBB で指定してください。縁色の空欄は縁なしになります。")
+	}
+	return nil
+}
+func reply(message string) Result {
+	return Result{Response: map[string]any{"type": 4, "data": map[string]any{"content": message, "flags": 64, "allowed_mentions": map[string]any{"parse": []string{}}}}}
+}
+func inputs(components []Component) map[string]string {
+	values := map[string]string{}
+	var walk func([]Component)
+	walk = func(cs []Component) {
+		for _, c := range cs {
+			if c.CustomID != "" {
+				values[c.CustomID] = c.Value
+			}
+			walk(c.Components)
+			if c.Component != nil {
+				walk([]Component{*c.Component})
+			}
+		}
+	}
+	walk(components)
+	return values
+}
+func label(title, id, value string, style, max int, required bool) map[string]any {
+	return map[string]any{"type": 18, "label": title, "component": map[string]any{"type": 4, "custom_id": id, "style": style, "value": value, "required": required, "max_length": max}}
+}
+func Modal(s Session, id string) map[string]any {
+	fields := []map[string]any{
+		label("テキスト（30文字・最大3行）", "text", s.Text, 2, 32, true),
+		label("絵文字名（英数字・アンダースコア）", "name", s.Name, 1, 32, true),
+		label("文字色（#RRGGBB）", "color", s.Color, 1, 7, true),
+		label("縁色（空欄で縁なし）", "outline", s.Outline, 1, 7, false),
+	}
+	return map[string]any{"type": 9, "data": map[string]any{"title": "絵文字を編集", "custom_id": id, "components": fields}}
+}
+
+func applyInputs(s *Session, components []Component) {
+	v := inputs(components)
+	s.Text = strings.ReplaceAll(v["text"], "\r\n", "\n")
+	s.Name = v["name"]
+	s.Color = strings.ToLower(strings.TrimSpace(v["color"]))
+	s.Outline = strings.ToLower(strings.TrimSpace(v["outline"]))
+}
+
+func ID(action string, s Session) string { return fmt.Sprintf("%s:%s:%d", action, s.ID, s.Revision) }
+func ParseID(id string) (string, string, int, error) {
+	parts := strings.Split(id, ":")
+	if len(parts) != 3 {
+		return "", "", 0, errors.New("invalid custom id")
+	}
+	version, err := strconv.Atoi(parts[2])
+	if err != nil || version < 0 || len(parts[1]) > 32 {
+		return "", "", 0, errors.New("invalid revision")
+	}
+	return parts[0], parts[1], version, nil
+}
+func View(s Session) map[string]any {
+	buttons := []map[string]any{}
+	for _, b := range []struct {
+		action, title string
+		style         int
+	}{{"edit", "編集", 2}, {"register", "サーバーに登録", 3}, {"cancel", "キャンセル", 4}} {
+		buttons = append(buttons, map[string]any{"type": 2, "style": b.style, "label": b.title, "custom_id": ID(b.action, s)})
+	}
+	rows := []map[string]any{}
+	for _, kind := range []string{"color", "outline"} {
+		current := s.Color
+		title := "文字色"
+		if kind == "outline" {
+			current = s.Outline
+			title = "縁色"
+		}
+		options := []map[string]any{}
+		if kind == "outline" {
+			options = append(options, map[string]any{"label": "縁なし", "value": "none", "default": current == ""})
+		}
+		for _, p := range Palette {
+			options = append(options, map[string]any{"label": p.Name, "value": p.Hex, "emoji": map[string]string{"name": p.Emoji}, "default": current == p.Hex})
+		}
+		rows = append(rows, map[string]any{"type": 1, "components": []map[string]any{{"type": 3, "custom_id": ID(kind, s), "placeholder": title + "を選択", "min_values": 1, "max_values": 1, "options": options}}})
+	}
+	rows = append(rows, map[string]any{"type": 1, "components": buttons})
+	outline := s.Outline
+	if outline == "" {
+		outline = "なし"
+	}
+	return map[string]any{"content": fmt.Sprintf("`:%s:`　文字色 %s ／ 縁色 %s\n30分以内に登録してください。", s.Name, s.Color, outline), "embeds": []map[string]any{{"image": map[string]string{"url": "attachment://emoji.png"}}}, "components": rows, "allowed_mentions": map[string]any{"parse": []string{}}}
+}
+func Handle(i Interaction, current *Session, now int64) Result {
+	if i.Type == 1 {
+		return Result{Response: map[string]any{"type": 1}}
+	}
+	if i.GuildID == "" {
+		return reply("サーバー内で /emoji を使ってください。")
+	}
+	if !CanCreate(i.Member.Permissions) {
+		return reply("絵文字の作成・管理権限が必要です。")
+	}
+	if i.Type == 2 && i.Data.Name == "emoji" {
+		return Result{Response: Modal(Session{Color: "#111111", Outline: "#ffffff"}, "create")}
+	}
+	if i.Type == 5 && i.Data.CustomID == "create" {
+		s := Session{ID: i.ID, GuildID: i.GuildID, OwnerID: i.Member.User.ID, State: "rendering", Expires: now + 1800}
+		applyInputs(&s, i.Data.Components)
+		if err := Validate(s); err != nil {
+			return reply(err.Error())
+		}
+		return Result{Response: map[string]any{"type": 5, "data": map[string]any{"flags": 64}}, Action: "render", Session: &s, ExpectedRevision: -1}
+	}
+	action, id, revision, err := ParseID(i.Data.CustomID)
+	if err != nil || current == nil || current.ID != id {
+		return reply("作成画面が見つかりません。/emoji で開き直してください。")
+	}
+	s := *current
+	if s.GuildID != i.GuildID || s.OwnerID != i.Member.User.ID {
+		return reply("この作成画面は操作できません。")
+	}
+	if now >= s.Expires {
+		return reply("作成画面の有効期限が切れました。/emoji で開き直してください。")
+	}
+	if s.Revision != revision || s.State != "ready" {
+		return reply("古い操作、または処理中の操作です。最新のプレビューを確認してください。")
+	}
+	if i.Type == 3 && action == "edit" {
+		return Result{Response: Modal(s, ID("edit-submit", s))}
+	}
+	switch {
+	case i.Type == 3 && action == "cancel":
+		s.State = "cancelled"
+	case i.Type == 3 && action == "register":
+		if !CanCreate(i.AppPermissions) {
+			return reply("Botに絵文字の作成権限がありません。")
+		}
+		s.State = "registering"
+	case i.Type == 3 && (action == "color" || action == "outline"):
+		if len(i.Data.Values) != 1 {
+			return reply("色を1つ選んでください。")
+		}
+		value := i.Data.Values[0]
+		valid := action == "outline" && value == "none"
+		for _, p := range Palette {
+			valid = valid || value == p.Hex
+		}
+		if !valid {
+			return reply("無効なパレットの値です。")
+		}
+		if action == "color" {
+			s.Color = value
+		} else {
+			s.Outline = value
+			if value == "none" {
+				s.Outline = ""
+			}
+		}
+		s.State = "rendering"
+	case i.Type == 5 && action == "edit-submit":
+		applyInputs(&s, i.Data.Components)
+		s.State = "rendering"
+	default:
+		return reply("対応していない操作です。")
+	}
+	if err := Validate(s); err != nil {
+		return reply(err.Error())
+	}
+	s.Revision++
+	effect := map[string]string{"rendering": "render", "registering": "register", "cancelled": "cancel"}[s.State]
+	return Result{Response: map[string]any{"type": 6}, Action: effect, Session: &s, ExpectedRevision: revision}
+}
+func DecodeInteraction(data string) (Interaction, error) {
+	var i Interaction
+	err := json.Unmarshal([]byte(data), &i)
+	return i, err
+}

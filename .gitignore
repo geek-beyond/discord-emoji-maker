@@ -46,9 +46,6 @@ jspm_packages/
 # Snowpack dependency directory (https://snowpack.dev/)
 web_modules/
 
-# TypeScript cache
-*.tsbuildinfo
-
 # Optional npm cache directory
 .npm
 
@@ -130,9 +127,6 @@ dist
 # Stores Visual Studio Code versions used for testing Visual Studio Code extensions
 .vscode-test
 
-# pnpm
-.pnpm-store
-
 # yarn v3
 .pnp.*
 .yarn/*
@@ -162,9 +156,6 @@ vite.config.ts.timestamp-*
 !.env.example
 .wrangler/
 bundled/
-go-renderer/*.wasm
-# Cloudflare / Go generated bindings
-worker-configuration.d.ts
 # Production WASM and compiler runtime
 /build/
 !.dev.vars.example

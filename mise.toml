@@ -1,0 +1,85 @@
+[settings]
+minimum_release_age = "7d"
+
+[env]
+GOOS = "js"
+GOARCH = "wasm"
+
+[tools]
+go = "1.27.4"
+node = "26.13.1"
+
+# GHSA-37g9-w4hg-h9qr: override Wrangler's transitive ws dependency.
+"npm:wrangler" = { version = "4.168.0", postinstall = { when = "always", run = '''
+set -eu
+tool_root="${MISE_TOOL_INSTALL_PATH:?}"
+if [ ! -f "$tool_root/package-lock.json" ]; then
+  rm -rf "$tool_root/node_modules"
+fi
+npm pkg set overrides.ws=8.23.0 --prefix "$tool_root"
+npm install --prefix "$tool_root" --min-release-age=7 --ignore-scripts --no-audit
+''' } }
+
+[tasks."hooks:install"]
+run = '''
+set -eu
+required="2.54.0"
+current="$(git version | awk '{print $3}')"
+if [ "$(printf '%s\n' "$required" "$current" | sort -V | head -n1)" != "$required" ]; then
+  echo "Git $required or later is required."
+  exit 1
+fi
+if ! git config --local --get --fixed-value include.path ../.gitconfig-hooks >/dev/null; then
+  git config --local --add include.path ../.gitconfig-hooks
+fi
+'''
+
+[tasks.dev]
+run = "wrangler dev"
+
+[tasks.check]
+run = '''
+set -eu
+unformatted="$(gofmt -l main.go internal)"
+if [ -n "$unformatted" ]; then
+  echo "$unformatted"
+  exit 1
+fi
+go vet ./...
+'''
+
+[tasks.build]
+run = '''
+set -eu
+mkdir -p build
+env -u GOOS -u GOARCH go tool workers-assets-gen -mode=go -o build
+go build -trimpath -buildvcs=false -ldflags='-s -w' -o build/app.wasm .
+'''
+
+
+[tasks.test]
+env = { GOOS = "", GOARCH = "" }
+run = "go test -count=1 -timeout=90s ./internal/..."
+
+[tasks.audit]
+run = '''
+set -eu
+mkdir -p build/tools
+GOBIN="$(pwd)/build/tools" env -u GOOS -u GOARCH go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
+build/tools/govulncheck ./...
+'''
+
+[tasks."check:actions"]
+tools = { actionlint = "1.7.12", ghalint = "1.6.0", "aqua:zizmorcore/zizmor" = "1.31.1" }
+run = '''
+set -eu
+actionlint
+ghalint run
+zizmor --offline .github/workflows
+if [ "${GITHUB_ACTIONS:-}" != "true" ]; then
+  gh actions-lock --verify
+fi
+'''
+
+[tasks."check:all"]
+run = [{ task = "check" }, { task = "build" }, { task = "test" }, { task = "audit" }, { task = "check:actions" }]

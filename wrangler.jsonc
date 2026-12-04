@@ -1,0 +1,52 @@
+{
+  "name": "discord-emoji-maker",
+  "workers_dev": true,
+  "preview_urls": false,
+  "main": "build/worker.mjs",
+  "compatibility_date": "2026-11-25",
+  "build": {
+    "command": "mise run build",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "discord-emoji-maker",
+      "migrations_dir": "migrations",
+      "database_id": "15a5239d-9716-405b-82c3-c69231209362",
+    },
+  ],
+  "triggers": {
+    "crons": ["0 * * * *"],
+  },
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 1,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true,
+      "head_sampling_rate": 1,
+      "destinations": [],
+    },
+    "traces": {
+      "enabled": false,
+      "head_sampling_rate": 1,
+      "persist": false,
+      "destinations": [],
+    },
+    "issues": {
+      "enabled": false,
+    },
+  },
+  "secrets": {
+    "required": ["DISCORD_APPLICATION_ID", "DISCORD_PUBLIC_KEY", "DISCORD_BOT_TOKEN"],
+  },
+  "compatibility_flags": [],
+  "placement": {
+    "mode": "off",
+  },
+  "cache": {
+    "enabled": false,
+    "cross_version_cache": false,
+  },
+}

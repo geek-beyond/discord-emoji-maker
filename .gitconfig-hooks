@@ -1,0 +1,6 @@
+[hook "quality"]
+ event = pre-commit
+ command = sh -c 'mise run check'
+[hook "verify"]
+ event = pre-push
+ command = sh -c 'mise run check:all'
