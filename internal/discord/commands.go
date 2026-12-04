@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/url"
 	"reflect"
 )
@@ -57,6 +58,7 @@ func (d Client) SyncCommands(ctx context.Context, applicationID string) error {
 			}
 		}
 		if command.Name == desired.Name && command.Type == desired.Type && reflect.DeepEqual(command, desired) {
+			log.Print("command synchronization completed: definition unchanged")
 			return nil
 		}
 	}
@@ -65,5 +67,8 @@ func (d Client) SyncCommands(ctx context.Context, applicationID string) error {
 		return err
 	}
 	_, err = d.request(ctx, "POST", path, "application/json", "Bot "+d.BotToken, bytes.NewReader(body))
+	if err == nil {
+		log.Print("command synchronization completed: definition updated")
+	}
 	return err
 }

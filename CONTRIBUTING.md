@@ -37,8 +37,10 @@ Workers Buildsの`build.succeeded`イベントをQueueで受信し、Discordの�
 
 初回はCloudflare Queuesに`discord-emoji-maker-builds`を作成し、Event SubscriptionsでソースにWorkers Builds、対象Workerに`discord-emoji-maker`、イベントに`build.succeeded`を指定します。consumerと再試行設定は`wrangler.jsonc`で管理します。DiscordのApplication IDとBot Tokenは既存のWorkers Secretsを使用します。
 
-Workers Buildsのproduction branchはmain、非productionブランチの自動配置は無効にします。Deploy commandが本番配置を完了してから正常終了する設定を維持してください。イベントには本番配置を証明するIDがないため、この設定とイベント内のブランチ・Worker・リポジトリ・成功状態を組み合わせて判定します。
+Workers Buildsのproduction branchはmain、非productionブランチの自動配置は無効にします。Deploy commandが本番配置を完了してから正常終了する設定を維持してください。イベントには本番配置を証明するIDがないため、この設定とイベント内のブランチ・Worker・成功イベントを組み合わせて判定します。
 
 API失敗時は60秒後に最大10回再試行します。重複イベントは同期済みなら書き込みません。再試行上限到達後はメッセージが破棄されるため、Workers Logsで失敗を確認し、原因解消後に本番ビルドを再実行します。
 
 初回配置後はDiscordで`/emoji new`と`/emoji help`の候補表示と実行を確認します。`help`は絵文字作成権限がないメンバーでも実行できることを確認します。
+
+同期結果はWorkers Logsの`command synchronization completed`で確認します。`definition updated`はDiscordへの更新成功、`definition unchanged`は取得した定義が一致したことを示します。対象外イベントは`command synchronization skipped`として記録します。
