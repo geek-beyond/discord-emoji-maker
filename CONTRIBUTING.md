@@ -2,7 +2,7 @@
 
 ## セットアップ
 
-[DiscordとCloudflareの設定手順](docs/setup.md)を参照してください。ツールの導入とtaskの用途・実行処理は[mise.toml](mise.toml)で管理します。Go・Node.js・Wrangler・golangci-lint・go-arch-lintのバージョンと、公開から7日間の待機期間もここで指定します。
+ツールの導入とtaskの用途・実行処理は[mise.toml](mise.toml)で管理します。Go・Node.js・Wrangler・golangci-lint・go-arch-lintのバージョンと、公開から7日間の待機期間もここで指定します。
 
 miseでツールを導入した後、`hooks:install`でGit hooksを有効にします。Git 2.54以上とGitHub CLI、`gh-actions-lock`拡張が必要です。
 
