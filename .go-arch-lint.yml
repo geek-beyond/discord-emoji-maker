@@ -8,6 +8,7 @@ components:
   renderer: { in: internal/renderer }
   session: { in: internal/session }
   preview: { in: tools/ui-preview }
+  architecture: { in: tools/architecture }
 
 vendors:
   workers: { in: [github.com/syumai/workers-go, github.com/syumai/workers-go/**] }

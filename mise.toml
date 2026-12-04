@@ -71,6 +71,11 @@ description = "Go単体テストとWorker結合テストを実行する（事前
 env = { GOOS = "", GOARCH = "" }
 run = "go test -count=1 -timeout=90s ./..."
 
+[tasks.architecture]
+description = "wrangler.jsoncからCloudflare構成図を更新する"
+env = { GOOS = "", GOARCH = "" }
+run = "go run ./tools/architecture"
+
 [tasks.audit]
 env = { GOOS = "js", GOARCH = "wasm" }
 description = "govulncheckでGo依存の脆弱性を検査する"
