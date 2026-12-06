@@ -20,7 +20,7 @@ jobs:
         with:
           persist-credentials: false
       - &setup-mise
-        uses: jdx/mise-action@v5.3.0 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
+        uses: jdx/mise-action@v5.4.0 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
         with:
           version: 2026.11.14
           minimum_release_age: 7d
