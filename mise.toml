@@ -6,7 +6,7 @@ CGO_ENABLED = "0"
 
 [tools]
 go = "1.27.4"
-node = "26.13.1"
+node = "26.14.0"
 
 # GHSA-37g9-w4hg-h9qr: override Wrangler's transitive ws dependency.
 "npm:wrangler" = { version = "4.169.1", postinstall = { when = "always", run = '''
