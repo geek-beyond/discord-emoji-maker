@@ -22,7 +22,7 @@ jobs:
       - &setup-mise
         uses: jdx/mise-action@v5.4.0 # zizmor: ignore[unpinned-uses] -- pinned by actions.lock
         with:
-          version: 2026.11.15
+          version: 2026.11.16
           minimum_release_age: 7d
           cache: true
           cache_key_prefix: mise-v1-${{ github.job }}
