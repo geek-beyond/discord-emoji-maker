@@ -4,14 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"regexp"
 	"strconv"
 	"strings"
 
 	discordtypes "github.com/disgoorg/disgo/discord"
 )
-
-var deleteTarget = regexp.MustCompile(`^(?:([1-9][0-9]{0,19})|<:[A-Za-z0-9_]{2,32}:([1-9][0-9]{0,19})>)$`)
 
 func canManage(permissions string) bool {
 	p, err := strconv.ParseUint(permissions, 10, 64)
@@ -27,17 +24,16 @@ func handleDelete(i Interaction, current *Session, now int64) (Result, bool) {
 		}
 		options := i.Data.Options[0].Options
 		if len(options) != 1 || options[0].Name != "target" || options[0].Type != int(discordtypes.ApplicationCommandOptionTypeString) {
-			return reply("削除する絵文字のメンションまたはIDを指定してください。"), true
+			return reply("削除する絵文字の名前を指定してください。"), true
 		}
-		match := deleteTarget.FindStringSubmatch(strings.TrimSpace(options[0].Value))
-		if match == nil {
-			return reply("静止画のカスタム絵文字のメンションまたはIDを指定してください。"), true
+		name := strings.TrimSpace(options[0].Value)
+		if strings.HasPrefix(name, ":") && strings.HasSuffix(name, ":") && len(name) >= 2 {
+			name = name[1 : len(name)-1]
 		}
-		id := match[1] + match[2]
-		if _, err := strconv.ParseUint(id, 10, 64); err != nil {
-			return reply("有効な絵文字IDを指定してください。"), true
+		if !emojiName.MatchString(name) {
+			return reply("絵文字名を test または :test: の形式で指定してください。"), true
 		}
-		s := Session{ID: i.ID, GuildID: i.GuildID, OwnerID: i.Member.User.ID, DeleteEmojiID: id, State: "finding", Expires: now + 300}
+		s := Session{ID: i.ID, GuildID: i.GuildID, OwnerID: i.Member.User.ID, Name: name, State: "finding", Expires: now + 300}
 		return Result{
 			Response: map[string]any{"type": int(discordtypes.InteractionResponseTypeDeferredCreateMessage), "data": map[string]any{"flags": int(discordtypes.MessageFlagEphemeral)}},
 			Action:   "find-delete-target", Session: &s, ExpectedRevision: -1,
@@ -89,24 +85,27 @@ func DeleteTargetFound(s Session, inventory GuildEmojiInventory, failure error) 
 		return Completion{Session: s, Response: Message("削除対象を確認できませんでした。時間をおいて /emoji delete を実行してください。")}
 	}
 	for _, item := range inventory.Emojis {
-		if item.ID != s.DeleteEmojiID {
+		if item.Name != s.Name || item.Animated || item.SeparateSlots {
 			continue
 		}
-		if item.Animated || item.SeparateSlots {
-			return Completion{Session: s, Response: Message("削除できるのは通常枠の静止画絵文字です。")}
+		if s.DeleteEmojiID != "" {
+			s.DeleteEmojiID = ""
+			return Completion{Session: s, Response: Message("同じ名前の絵文字が複数あります。Discordのサーバー設定で名前を変更してから再試行してください。")}
 		}
-		s.State = "ready"
-		s.Name = item.Name
-		message := Message(fmt.Sprintf("<:%s:%s> （`:%s:`）を削除しますか？ 削除は取り消せません。5分以内に確認してください。", s.Name, item.ID, s.Name))
-		message["components"] = []map[string]any{{
-			"type": int(discordtypes.ComponentTypeActionRow), "components": []map[string]any{
-				{"type": int(discordtypes.ComponentTypeButton), "style": int(discordtypes.ButtonStyleDanger), "label": "削除する", "custom_id": ID("delete-confirm", s)},
-				{"type": int(discordtypes.ComponentTypeButton), "style": int(discordtypes.ButtonStyleSecondary), "label": "キャンセル", "custom_id": ID("delete-cancel", s)},
-			},
-		}}
-		return Completion{Session: s, Response: message}
+		s.DeleteEmojiID = item.ID
 	}
-	return Completion{Session: s, Response: Message("このサーバーに指定の絵文字が見つかりませんでした。")}
+	if s.DeleteEmojiID == "" {
+		return Completion{Session: s, Response: Message("この名前の通常枠の静止画絵文字が見つかりませんでした。")}
+	}
+	s.State = "ready"
+	message := Message(fmt.Sprintf("<:%s:%s> （`:%s:`）を削除しますか？ 削除は取り消せません。5分以内に確認してください。", s.Name, s.DeleteEmojiID, s.Name))
+	message["components"] = []map[string]any{{
+		"type": int(discordtypes.ComponentTypeActionRow), "components": []map[string]any{
+			{"type": int(discordtypes.ComponentTypeButton), "style": int(discordtypes.ButtonStyleDanger), "label": "削除する", "custom_id": ID("delete-confirm", s)},
+			{"type": int(discordtypes.ComponentTypeButton), "style": int(discordtypes.ButtonStyleSecondary), "label": "キャンセル", "custom_id": ID("delete-cancel", s)},
+		},
+	}}
+	return Completion{Session: s, Response: message}
 }
 
 func DeletionCompleted(s Session, failure error) Completion {

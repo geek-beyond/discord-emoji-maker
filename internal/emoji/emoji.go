@@ -76,7 +76,7 @@ var emojiName = regexp.MustCompile(`^[A-Za-z0-9_]{2,32}$`)
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
 const helpText = "`/emoji list` でサーバーの静止画絵文字を一覧表示できます。\n" +
-	"`/emoji delete` でメンションまたはIDを指定し、確認画面から静止画絵文字を削除できます。利用者とBotに絵文字の管理権限が必要です。\n\n" +
+	"`/emoji delete` で絵文字名を指定し、確認画面から静止画絵文字を削除できます。利用者とBotに絵文字の管理権限が必要です。\n\n" +
 	"**絵文字の作り方**\n" +
 	"1. サーバー内で `/emoji new` を実行します。\n" +
 	"2. テキストと絵文字名を入力して送信します。\n" +
