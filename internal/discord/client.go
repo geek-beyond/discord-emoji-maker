@@ -25,7 +25,9 @@ func (d Client) callAPI(ctx context.Context, method, path, contentType, auth str
 	if err != nil {
 		return nil, &emoji.DiscordError{Uncertain: true}
 	}
-	req.Header.Set("Content-Type", contentType)
+	if contentType != "" {
+		req.Header.Set("Content-Type", contentType)
+	}
 	if auth != "" {
 		req.Header.Set("Authorization", auth)
 	}
