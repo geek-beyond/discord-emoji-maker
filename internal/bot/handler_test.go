@@ -75,8 +75,7 @@ func TestWorker(t *testing.T) {
 		t.Fatal(err)
 	}
 	previews := make(chan []byte, 4)
-	registered := make(chan struct{}, 1)
-	deletionMessages := make(chan string, 4)
+	messages := make(chan string, 1)
 	var creates, deletes atomic.Int32
 	discord := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -143,14 +142,7 @@ func TestWorker(t *testing.T) {
 				if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 					t.Error(err)
 				}
-				if strings.HasPrefix(payload.Content, "登録しました") {
-					if !strings.Contains(payload.Content, "987654321098765432") {
-						t.Errorf("unexpected registration message: %s", payload.Content)
-					}
-					registered <- struct{}{}
-				} else {
-					deletionMessages <- payload.Content
-				}
+				messages <- payload.Content
 			}
 			_, _ = io.WriteString(w, `{"id":"preview"}`)
 		default:
@@ -358,11 +350,18 @@ func TestWorker(t *testing.T) {
 	}
 	expect(3, map[string]any{"custom_id": "register:" + sid + ":0"}, "user", 4)
 	expect(3, map[string]any{"custom_id": "register:" + sid + ":1"}, "user", 6)
-	select {
-	case <-registered:
-	case <-ctx.Done():
-		t.Fatal("registration did not finish")
+	expectMessage := func(fragment string) {
+		t.Helper()
+		select {
+		case message := <-messages:
+			if !strings.Contains(message, fragment) {
+				t.Fatalf("Discord message = %q, want %q", message, fragment)
+			}
+		case <-ctx.Done():
+			t.Fatalf("no Discord message containing %q", fragment)
+		}
 	}
+	expectMessage("登録しました：<:roger:987654321098765432>")
 	expect(3, map[string]any{"custom_id": "register:" + sid + ":1"}, "user", 4)
 	if creates.Load() != 1 {
 		t.Fatalf("emoji registration requests: %d", creates.Load())
@@ -374,29 +373,18 @@ func TestWorker(t *testing.T) {
 	}}
 	expect(2, deleteCommand, "user", 4)
 	manage := strconv.FormatUint(1<<30, 10)
-	expectDeletionMessage := func(fragment string) {
-		t.Helper()
-		select {
-		case message := <-deletionMessages:
-			if !strings.Contains(message, fragment) {
-				t.Fatalf("deletion message = %q, want %q", message, fragment)
-			}
-		case <-ctx.Done():
-			t.Fatal("deletion message did not arrive")
-		}
-	}
 	startDeletion := func() string {
 		t.Helper()
 		id, kind, err := send(2, deleteCommand, "user", manage)
 		if err != nil || kind != 5 {
 			t.Fatalf("delete command: type=%d err=%v", kind, err)
 		}
-		expectDeletionMessage("を削除しますか")
+		expectMessage("を削除しますか")
 		return id
 	}
 	cancelID := startDeletion()
 	expect(3, map[string]any{"custom_id": "delete-cancel:" + cancelID + ":0"}, "user", 6)
-	expectDeletionMessage("キャンセルしました")
+	expectMessage("キャンセルしました")
 	confirm := map[string]any{"custom_id": "delete-confirm:" + startDeletion() + ":0"}
 	expect(3, confirm, "user", 4)
 	if _, kind, err := send(3, confirm, "other", manage); err != nil || kind != 4 {
@@ -423,7 +411,7 @@ func TestWorker(t *testing.T) {
 	if !slices.Equal(kinds, []int{4, 6}) {
 		t.Fatalf("concurrent deletion confirmations: %v", kinds)
 	}
-	expectDeletionMessage("を削除しました")
+	expectMessage("を削除しました")
 	if deletes.Load() != 1 {
 		t.Fatalf("emoji deletion requests: %d", deletes.Load())
 	}
