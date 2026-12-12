@@ -10,8 +10,9 @@ import (
 )
 
 type GuildEmojis struct {
-	BoostLevel int
-	Emojis     []GuildEmoji
+	BoostLevel   int
+	HasMoreEmoji bool
+	Emojis       []GuildEmoji
 }
 
 type GuildEmoji struct {
@@ -19,15 +20,15 @@ type GuildEmoji struct {
 	Animated, SeparateSlots bool
 }
 
-const listPagePrefix = "emoji-list:"
+const listPagePrefix = "emoji-list/"
 
-func ListPageRequest(i Interaction) (page int, ok bool) {
+func ParseListPageRequest(i Interaction) (page int, ok bool) {
 	if i.Type == 2 && i.Data.Name == "emoji" && len(i.Data.Options) == 1 {
 		option := i.Data.Options[0]
 		return 0, option.Type == 1 && option.Name == "list"
 	}
 	if i.Type == 3 && i.Member.User.ID != "" {
-		raw, found := strings.CutPrefix(i.Data.CustomID, listPagePrefix+i.Member.User.ID+":")
+		raw, found := strings.CutPrefix(i.Data.CustomID, listPagePrefix+i.Member.User.ID+"/")
 		if found {
 			page, err := strconv.Atoi(raw)
 			return page, err == nil && page >= 0
@@ -36,7 +37,7 @@ func ListPageRequest(i Interaction) (page int, ok bool) {
 	return 0, false
 }
 
-func EmojiListView(guild GuildEmojis, page int, ownerID string) map[string]any {
+func BuildEmojiListView(guild GuildEmojis, page int, ownerID string) map[string]any {
 	items := make([]GuildEmoji, 0, len(guild.Emojis))
 	used := 0
 	for _, item := range guild.Emojis {
@@ -62,33 +63,36 @@ func EmojiListView(guild GuildEmojis, page int, ownerID string) map[string]any {
 	case 3:
 		limit = 250
 	}
+	if guild.HasMoreEmoji {
+		limit = max(limit, 200)
+	}
 	header := fmt.Sprintf("**静止画絵文字**\n登録数 %d ／ 通常枠の上限 %d ／ 残り %d", len(items), limit, max(0, limit-used))
 	if used != len(items) {
 		header += fmt.Sprintf("（通常枠 %d、別枠 %d）", used, len(items)-used)
 	}
-	pages := emojiListPages(header, items)
+	pages := splitEmojiListPages(header, items)
 	page = min(max(0, page), len(pages)-1)
-	message := ListMessage(pages[page])
+	message := BuildListMessage(pages[page])
 	if len(pages) > 1 {
-		button := func(label string, target int) map[string]any {
+		buildPageButton := func(label string, target int) map[string]any {
 			return map[string]any{
 				"type": 2, "style": 2, "label": label,
-				"custom_id": fmt.Sprintf("%s%s:%d", listPagePrefix, ownerID, target),
+				"custom_id": fmt.Sprintf("%s%s/%d", listPagePrefix, ownerID, target),
 				"disabled":  target < 0 || target >= len(pages),
 			}
 		}
 		message["components"] = append(message["components"].([]map[string]any), map[string]any{
 			"type": 1, "components": []map[string]any{
-				button("前へ", page-1),
+				buildPageButton("前へ", page-1),
 				{"type": 2, "style": 2, "label": fmt.Sprintf("%d / %d", page+1, len(pages)), "custom_id": "emoji-list-position", "disabled": true},
-				button("次へ", page+1),
+				buildPageButton("次へ", page+1),
 			},
 		})
 	}
 	return message
 }
 
-func emojiListPages(header string, items []GuildEmoji) []string {
+func splitEmojiListPages(header string, items []GuildEmoji) []string {
 	const maxTextDisplayLength = 4000
 	if len(items) == 0 {
 		return []string{header + "\n\n静止画絵文字はまだありません。"}
@@ -117,7 +121,7 @@ func emojiListPages(header string, items []GuildEmoji) []string {
 	return append(pages, content.String())
 }
 
-func ListMessage(text string) map[string]any {
+func BuildListMessage(text string) map[string]any {
 	return map[string]any{
 		"flags":      1 << 15,
 		"components": []map[string]any{{"type": 10, "content": text}},

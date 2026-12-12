@@ -87,11 +87,17 @@ func TestWorker(t *testing.T) {
 		}
 	}
 	lists := make(chan listResponse, 2)
+	followups := make(chan struct{}, 1)
+	var guildRequests atomic.Int32
 	var creates atomic.Int32
 	discord := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.Method == "GET" && r.URL.Path == "/api/v10/guilds/guild":
+			if guildRequests.Add(1) == 2 {
+				w.WriteHeader(http.StatusTooManyRequests)
+				return
+			}
 			if r.Header.Get("Authorization") != "Bot test-only-token" {
 				t.Error("missing Bot authorization")
 			}
@@ -113,6 +119,16 @@ func TestWorker(t *testing.T) {
 			}); err != nil {
 				t.Error(err)
 			}
+		case r.Method == "POST" && r.URL.Path == "/api/v10/webhooks/123456789012345678/test-list-interaction":
+			var payload struct {
+				Flags   int
+				Content string
+			}
+			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil || payload.Flags != 64 || payload.Content == "" {
+				t.Errorf("invalid ephemeral followup: %+v, err=%v", payload, err)
+			}
+			followups <- struct{}{}
+			_, _ = io.WriteString(w, "{}")
 		case r.Method == "PATCH" && r.URL.Path == "/api/v10/webhooks/123456789012345678/test-list-interaction/messages/@original":
 			var payload listResponse
 			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
@@ -377,9 +393,24 @@ func TestWorker(t *testing.T) {
 	if next.Disabled {
 		t.Fatal("next button is disabled on first page")
 	}
-	if _, kind, err := send(3, map[string]any{"custom_id": next.CustomID}, "list-user", "0"); err != nil || kind != 6 {
-		t.Fatalf("next page without create permission: type=%d err=%v", kind, err)
+	clickNext := func() {
+		t.Helper()
+		if _, kind, err := send(3, map[string]any{"custom_id": next.CustomID}, "list-user", "0"); err != nil || kind != 6 {
+			t.Fatalf("next page without create permission: type=%d err=%v", kind, err)
+		}
 	}
+	clickNext()
+	select {
+	case <-followups:
+	case <-ctx.Done():
+		t.Fatal("page failure followup did not arrive")
+	}
+	select {
+	case <-lists:
+		t.Fatal("page failure replaced the existing list")
+	default:
+	}
+	clickNext()
 	lastPage := awaitList()
 	if text := lastPage.Components[0].Content; !strings.Contains(text, ":managed:") || !strings.Contains(text, ":premium:") || strings.Contains(text, ":animated:") {
 		t.Fatalf("unexpected last page: %q", text)

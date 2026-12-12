@@ -71,6 +71,20 @@ func (d Client) Edit(ctx context.Context, i emoji.Interaction, data map[string]a
 	return err
 }
 
+func (d Client) SendEphemeralFollowup(ctx context.Context, i emoji.Interaction, content string) error {
+	data := map[string]any{
+		"content":          content,
+		"flags":            64,
+		"allowed_mentions": map[string]any{"parse": []string{}},
+	}
+	body, contentType, err := encodeMessage(data, nil)
+	if err != nil {
+		return err
+	}
+	_, err = d.request(ctx, http.MethodPost, "/webhooks/"+url.PathEscape(i.ApplicationID)+"/"+url.PathEscape(i.Token), contentType, "", body)
+	return err
+}
+
 func encodeMessage(data map[string]any, png []byte) (*bytes.Buffer, string, error) {
 	var body bytes.Buffer
 	contentType := "application/json"
