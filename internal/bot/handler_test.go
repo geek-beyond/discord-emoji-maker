@@ -253,8 +253,8 @@ func TestWorker(t *testing.T) {
 	send := func(kind discordtypes.InteractionType, data map[string]any, owner string, permissions discordtypes.Permissions) (string, discordtypes.InteractionResponseType, error) {
 		id := strconv.FormatInt(sequence.Add(1), 10)
 		payload := map[string]any{
-			"id": id, "application_id": "123456789012345678", "type": kind, "guild_id": "guild", "token": "test-only-interaction", "app_permissions": (discordtypes.PermissionCreateGuildExpressions | discordtypes.PermissionManageGuildExpressions).String(),
-			"member": map[string]any{"user": map[string]string{"id": owner}, "permissions": permissions.String()}, "data": data,
+			"id": id, "application_id": "123456789012345678", "type": kind, "guild_id": "guild", "token": "test-only-interaction", "app_permissions": strconv.FormatUint(uint64(discordtypes.PermissionCreateGuildExpressions|discordtypes.PermissionManageGuildExpressions), 10),
+			"member": map[string]any{"user": map[string]string{"id": owner}, "permissions": strconv.FormatUint(uint64(permissions), 10)}, "data": data,
 		}
 		raw, err := json.Marshal(payload)
 		if err != nil {
