@@ -11,27 +11,29 @@ import (
 	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 )
 
+type guildEmojiResponse struct {
+	BoostLevel *discordtypes.PremiumTier `json:"premium_tier"`
+	Features   []string
+	Emojis     []struct {
+		emoji.Emoji
+		Animated bool
+		Managed  bool
+		Roles    []string
+	}
+	Roles []struct {
+		ID   string
+		Tags struct {
+			SubscriptionListingID string `json:"subscription_listing_id"`
+		}
+	}
+}
+
 func (d Client) ListGuildEmojis(ctx context.Context, guildID string) (emoji.GuildEmojiInventory, error) {
 	data, err := d.callAPI(ctx, http.MethodGet, "/guilds/"+url.PathEscape(guildID), "application/json", "Bot "+d.BotToken, nil)
 	if err != nil {
 		return emoji.GuildEmojiInventory{}, err
 	}
-	var guild struct {
-		BoostLevel *discordtypes.PremiumTier `json:"premium_tier"`
-		Features   []string
-		Emojis     []struct {
-			emoji.Emoji
-			Animated bool
-			Managed  bool
-			Roles    []string
-		}
-		Roles []struct {
-			ID   string
-			Tags struct {
-				SubscriptionListingID string `json:"subscription_listing_id"`
-			}
-		}
-	}
+	guild := guildEmojiResponse{}
 	if json.Unmarshal(data, &guild) != nil || guild.BoostLevel == nil || guild.Emojis == nil || guild.Roles == nil {
 		return emoji.GuildEmojiInventory{}, &emoji.DiscordError{Uncertain: true}
 	}

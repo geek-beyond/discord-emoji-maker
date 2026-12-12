@@ -48,3 +48,39 @@ func TestPageFailureKeepsList(t *testing.T) {
 		t.Fatalf("page response = %s, followups = %d", w.Body, len(api.SendEphemeralFollowupCalls()))
 	}
 }
+
+func TestListEditFailure(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		kind         discordtypes.InteractionType
+		wantEdits    int
+		wantFollowup int
+	}{
+		{name: "slash command replaces loading response", kind: discordtypes.InteractionTypeApplicationCommand, wantEdits: 2},
+		{name: "pagination leaves current page in place", kind: discordtypes.InteractionTypeComponent, wantEdits: 1, wantFollowup: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			api := &DiscordAPIMock{
+				ListGuildEmojisFunc: func(context.Context, string) (emoji.GuildEmojiInventory, error) {
+					return emoji.GuildEmojiInventory{}, nil
+				},
+				SendEphemeralFollowupFunc: func(context.Context, emoji.Interaction, string) error { return nil },
+			}
+			api.EditFunc = func(_ context.Context, _ emoji.Interaction, data map[string]any, _ []byte) error {
+				if len(api.EditCalls()) == 1 {
+					return &emoji.DiscordError{Status: 400}
+				}
+				text := data["components"].([]map[string]any)[0]["content"].(string)
+				if !strings.Contains(text, "表示できませんでした") {
+					t.Errorf("fallback message = %q", text)
+				}
+				return nil
+			}
+			h := Handler{Discord: api, Background: func(run func()) { run() }}
+			h.handleEmojiList(httptest.NewRecorder(), t.Context(), emoji.Interaction{Type: int(tc.kind)}, 0)
+			if edits, followups := len(api.EditCalls()), len(api.SendEphemeralFollowupCalls()); edits != tc.wantEdits || followups != tc.wantFollowup {
+				t.Fatalf("edits = %d, followups = %d", edits, followups)
+			}
+		})
+	}
+}

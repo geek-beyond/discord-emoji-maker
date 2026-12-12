@@ -14,7 +14,7 @@ func operationName(m dsl.Matcher) {
 		Where(m["name"].Text.Matches(`(?i)^(fetch|request)`)).
 		At(m["name"]).
 		Report("name the operation directly instead of starting with Fetch or Request")
-	m.Match(`interface { $*methods }`).
-		Where(m["methods"].Text.Matches(`(?im)(?:^|[;\n])[ \t]*(fetch|request)[[:alnum:]_]*[ \t]*\(`)).
+	m.Match(`interface { $*_ }`).
+		Where(m["$$"].Text.Matches(`(?im)[{;\n][ \t]*(fetch|request)[[:alnum:]_]*[ \t]*\(`)).
 		Report("name interface methods directly instead of starting with Fetch or Request")
 }
