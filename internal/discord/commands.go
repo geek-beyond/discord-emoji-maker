@@ -37,7 +37,7 @@ func EmojiCommand() Command {
 		{Type: int(discordtypes.ApplicationCommandOptionTypeSubCommand), Name: "new", Description: "テキストからサーバー絵文字を作成します"},
 		{Type: int(discordtypes.ApplicationCommandOptionTypeSubCommand), Name: "list", Description: "サーバーの静止画絵文字を一覧表示します"},
 		{Type: int(discordtypes.ApplicationCommandOptionTypeSubCommand), Name: "delete", Description: "サーバーの静止画絵文字を削除します", Options: []CommandOption{
-			{Type: int(discordtypes.ApplicationCommandOptionTypeString), Name: "target", Description: "削除する絵文字名（例：test または :test:）", Required: true},
+			{Type: int(discordtypes.ApplicationCommandOptionTypeString), Name: "target", Description: "削除する絵文字名（例：test）", Required: true},
 		}},
 		{Type: int(discordtypes.ApplicationCommandOptionTypeSubCommand), Name: "help", Description: "絵文字Botの使い方を表示します"},
 	}}

@@ -27,11 +27,8 @@ func handleDelete(i Interaction, current *Session, now int64) (Result, bool) {
 			return reply("削除する絵文字の名前を指定してください。"), true
 		}
 		name := strings.TrimSpace(options[0].Value)
-		if strings.HasPrefix(name, ":") && strings.HasSuffix(name, ":") && len(name) >= 2 {
-			name = name[1 : len(name)-1]
-		}
 		if !emojiName.MatchString(name) {
-			return reply("絵文字名を test または :test: の形式で指定してください。"), true
+			return reply("絵文字名を入力してください（例：test）。"), true
 		}
 		s := Session{ID: i.ID, GuildID: i.GuildID, OwnerID: i.Member.User.ID, Name: name, State: "finding", Expires: now + 300}
 		return Result{

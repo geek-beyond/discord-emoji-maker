@@ -368,7 +368,7 @@ func TestWorker(t *testing.T) {
 	}
 	deleteCommand := map[string]any{"name": "emoji", "options": []any{
 		map[string]any{"name": "delete", "type": 1, "options": []any{
-			map[string]any{"name": "target", "type": 3, "value": ":roger:"},
+			map[string]any{"name": "target", "type": 3, "value": "roger"},
 		}},
 	}}
 	expect(2, deleteCommand, "user", 4)
