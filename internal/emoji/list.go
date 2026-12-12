@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	discordtypes "github.com/disgoorg/disgo/discord"
 )
 
 type GuildEmojiInventory struct {
@@ -23,11 +25,11 @@ type GuildEmoji struct {
 const listPagePrefix = "emoji-list/"
 
 func ParseListPage(i Interaction) (page int, ok bool) {
-	if i.Type == 2 && i.Data.Name == "emoji" && len(i.Data.Options) == 1 {
+	if i.Type == int(discordtypes.InteractionTypeApplicationCommand) && i.Data.Name == "emoji" && len(i.Data.Options) == 1 {
 		option := i.Data.Options[0]
-		return 0, option.Type == 1 && option.Name == "list"
+		return 0, option.Type == int(discordtypes.ApplicationCommandOptionTypeSubCommand) && option.Name == "list"
 	}
-	if i.Type == 3 && i.Member.User.ID != "" {
+	if i.Type == int(discordtypes.InteractionTypeComponent) && i.Member.User.ID != "" {
 		raw, found := strings.CutPrefix(i.Data.CustomID, listPagePrefix+i.Member.User.ID+"/")
 		if found {
 			page, err := strconv.Atoi(raw)
@@ -76,15 +78,15 @@ func BuildEmojiListView(guild GuildEmojiInventory, page int, ownerID string) map
 	if len(pages) > 1 {
 		buildPageButton := func(label string, target int) map[string]any {
 			return map[string]any{
-				"type": 2, "style": 2, "label": label,
+				"type": int(discordtypes.ComponentTypeButton), "style": 2, "label": label,
 				"custom_id": fmt.Sprintf("%s%s/%d", listPagePrefix, ownerID, target),
 				"disabled":  target < 0 || target >= len(pages),
 			}
 		}
 		message["components"] = append(message["components"].([]map[string]any), map[string]any{
-			"type": 1, "components": []map[string]any{
+			"type": int(discordtypes.ComponentTypeActionRow), "components": []map[string]any{
 				buildPageButton("前へ", page-1),
-				{"type": 2, "style": 2, "label": fmt.Sprintf("%d / %d", page+1, len(pages)), "custom_id": "emoji-list-position", "disabled": true},
+				{"type": int(discordtypes.ComponentTypeButton), "style": 2, "label": fmt.Sprintf("%d / %d", page+1, len(pages)), "custom_id": "emoji-list-position", "disabled": true},
 				buildPageButton("次へ", page+1),
 			},
 		})
@@ -123,7 +125,7 @@ func splitEmojiListPages(header string, items []GuildEmoji) []string {
 
 func BuildListMessage(text string) map[string]any {
 	return map[string]any{
-		"flags":      1 << 15,
-		"components": []map[string]any{{"type": 10, "content": text}},
+		"flags":      int(discordtypes.MessageFlagIsComponentsV2),
+		"components": []map[string]any{{"type": int(discordtypes.ComponentTypeTextDisplay), "content": text}},
 	}
 }

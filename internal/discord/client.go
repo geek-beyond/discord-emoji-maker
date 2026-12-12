@@ -11,6 +11,7 @@ import (
 	"net/url"
 	"strconv"
 
+	discordtypes "github.com/disgoorg/disgo/discord"
 	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 )
 
@@ -74,7 +75,7 @@ func (d Client) Edit(ctx context.Context, i emoji.Interaction, data map[string]a
 func (d Client) SendEphemeralFollowup(ctx context.Context, i emoji.Interaction, content string) error {
 	data := map[string]any{
 		"content":          content,
-		"flags":            64,
+		"flags":            int(discordtypes.MessageFlagEphemeral),
 		"allowed_mentions": map[string]any{"parse": []string{}},
 	}
 	body, contentType, err := encodeMessage(data, nil)

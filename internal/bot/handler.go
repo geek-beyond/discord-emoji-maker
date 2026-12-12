@@ -11,6 +11,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	discordtypes "github.com/disgoorg/disgo/discord"
 	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 )
 
@@ -50,9 +51,9 @@ func respond(w http.ResponseWriter, data any) {
 
 func ephemeral(w http.ResponseWriter, content string) {
 	data := emoji.Message(content)
-	data["flags"] = 64
+	data["flags"] = int(discordtypes.MessageFlagEphemeral)
 	data["allowed_mentions"] = map[string]any{"parse": []string{}}
-	respond(w, map[string]any{"type": 4, "data": data})
+	respond(w, map[string]any{"type": int(discordtypes.InteractionResponseTypeCreateMessage), "data": data})
 }
 
 func interactionFailure(w http.ResponseWriter) {
