@@ -1,2 +1,6 @@
 *.otf binary
 *.wasm binary
+
+/docs/architecture.md linguist-generated
+/go.sum linguist-generated
+/internal/bot/mock_test.go linguist-generated
