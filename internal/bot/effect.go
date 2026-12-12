@@ -19,7 +19,13 @@ func (h *Handler) effect(ctx context.Context, i emoji.Interaction, effect emoji.
 		}
 		created, err := h.Discord.Create(ctx, s, png)
 		return h.complete(ctx, i, emoji.RegistrationCompleted(s, created, err), "registering", png)
-	case "cancel":
+	case "find-delete-target":
+		inventory, err := h.Discord.ListGuildEmojis(ctx, s.GuildID)
+		return h.complete(ctx, i, emoji.DeleteTargetFound(s, inventory, err), "finding", "")
+	case "delete-confirm":
+		err := h.Discord.DeleteGuildEmoji(ctx, s.GuildID, s.DeleteEmojiID)
+		return h.complete(ctx, i, emoji.DeletionCompleted(s, err), "deleting", "")
+	case "cancel", "delete-cancel":
 		return h.Discord.Edit(ctx, i, emoji.CancellationMessage(), nil)
 	}
 	return nil
