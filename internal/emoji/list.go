@@ -22,7 +22,7 @@ type GuildEmoji struct {
 
 const listPagePrefix = "emoji-list/"
 
-func ParseRequestedListPage(i Interaction) (page int, ok bool) {
+func ParseListPage(i Interaction) (page int, ok bool) {
 	if i.Type == 2 && i.Data.Name == "emoji" && len(i.Data.Options) == 1 {
 		option := i.Data.Options[0]
 		return 0, option.Type == 1 && option.Name == "list"

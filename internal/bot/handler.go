@@ -125,7 +125,7 @@ func (h *Handler) readSession(ctx context.Context, customID string) (*Stored, er
 }
 
 func (h *Handler) handleInteraction(w http.ResponseWriter, ctx context.Context, i emoji.Interaction) {
-	if page, ok := emoji.ParseRequestedListPage(i); ok && i.GuildID != "" {
+	if page, ok := emoji.ParseListPage(i); ok && i.GuildID != "" {
 		h.handleEmojiList(w, ctx, i, page)
 		return
 	}
