@@ -53,6 +53,6 @@ func (d Client) ListGuildEmojis(ctx context.Context, guildID string) (emoji.Guil
 
 func (d Client) DeleteGuildEmoji(ctx context.Context, guildID, emojiID string) error {
 	path := "/guilds/" + url.PathEscape(guildID) + "/emojis/" + url.PathEscape(emojiID)
-	_, err := d.callAPI(ctx, http.MethodDelete, path, "application/json", "Bot "+d.BotToken, nil)
+	_, err := d.callAPI(ctx, http.MethodDelete, path, "", "Bot "+d.BotToken, nil)
 	return err
 }

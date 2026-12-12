@@ -103,6 +103,12 @@ func TestWorker(t *testing.T) {
 			if r.Header.Get("Authorization") != "Bot test-only-token" {
 				t.Error("missing Bot authorization")
 			}
+			if r.Header.Get("Content-Type") != "" || r.ContentLength != 0 {
+				t.Error("emoji deletion must send no content type or body")
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = io.WriteString(w, `{"code":50109}`)
+				return
+			}
 			deletes.Add(1)
 			w.WriteHeader(http.StatusNoContent)
 		case r.Method == "PATCH" && r.URL.Path == "/api/v10/webhooks/123456789012345678/test-only-interaction/messages/@original":
