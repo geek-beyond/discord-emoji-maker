@@ -1,6 +1,6 @@
 module github.com/geek-beyond/discord-emoji-maker
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/syumai/workers-go v0.36.0
