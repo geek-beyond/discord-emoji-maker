@@ -114,12 +114,14 @@ var _ DiscordAPI = (*DiscordAPIMock)(nil)
 // DiscordAPIMock is a mock of bot.DiscordAPI.
 type DiscordAPIMock struct {
 	CreateFunc                func(contextMoqParam context.Context, session emoji.Session, s string) (emoji.Emoji, error)
+	DeleteGuildEmojiFunc      func(contextMoqParam context.Context, s1 string, s2 string) error
 	EditFunc                  func(contextMoqParam context.Context, interaction emoji.Interaction, stringToV map[string]any, bytes []byte) error
 	ListGuildEmojisFunc       func(contextMoqParam context.Context, s string) (emoji.GuildEmojiInventory, error)
 	SendEphemeralFollowupFunc func(contextMoqParam context.Context, interaction emoji.Interaction, s string) error
 
 	mu                         sync.Mutex
 	callsCreate                []DiscordAPIMockCreateCall
+	callsDeleteGuildEmoji      []DiscordAPIMockDeleteGuildEmojiCall
 	callsEdit                  []DiscordAPIMockEditCall
 	callsListGuildEmojis       []DiscordAPIMockListGuildEmojisCall
 	callsSendEphemeralFollowup []DiscordAPIMockSendEphemeralFollowupCall
@@ -147,6 +149,33 @@ func (mock *DiscordAPIMock) Create(contextMoqParam context.Context, session emoj
 func (mock *DiscordAPIMock) CreateCalls() []DiscordAPIMockCreateCall {
 	mock.mu.Lock()
 	calls := append([]DiscordAPIMockCreateCall(nil), mock.callsCreate...)
+	mock.mu.Unlock()
+
+	return calls
+}
+
+// DiscordAPIMockDeleteGuildEmojiCall is one call of DiscordAPI.DeleteGuildEmoji.
+type DiscordAPIMockDeleteGuildEmojiCall = struct {
+	ContextMoqParam context.Context
+	S1              string
+	S2              string
+}
+
+func (mock *DiscordAPIMock) DeleteGuildEmoji(contextMoqParam context.Context, s1 string, s2 string) error {
+	if mock.DeleteGuildEmojiFunc == nil {
+		panic("mimic: DiscordAPIMock.DeleteGuildEmoji called, but DeleteGuildEmojiFunc is nil")
+	}
+	callInfo := DiscordAPIMockDeleteGuildEmojiCall{ContextMoqParam: contextMoqParam, S1: s1, S2: s2}
+	mock.mu.Lock()
+	mock.callsDeleteGuildEmoji = append(mock.callsDeleteGuildEmoji, callInfo)
+	mock.mu.Unlock()
+	return mock.DeleteGuildEmojiFunc(contextMoqParam, s1, s2)
+}
+
+// DeleteGuildEmojiCalls returns the calls made to DeleteGuildEmoji so far.
+func (mock *DiscordAPIMock) DeleteGuildEmojiCalls() []DiscordAPIMockDeleteGuildEmojiCall {
+	mock.mu.Lock()
+	calls := append([]DiscordAPIMockDeleteGuildEmojiCall(nil), mock.callsDeleteGuildEmoji...)
 	mock.mu.Unlock()
 
 	return calls

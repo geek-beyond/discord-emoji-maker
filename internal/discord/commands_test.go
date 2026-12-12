@@ -36,7 +36,7 @@ func TestSyncCommands(t *testing.T) {
 					t.Errorf("unexpected method %s", r.Method)
 				}
 				var command Command
-				if json.NewDecoder(r.Body).Decode(&command) != nil || command.Name != "emoji" || len(command.Options) != 3 || command.Permissions != nil {
+				if json.NewDecoder(r.Body).Decode(&command) != nil || command.Name != "emoji" || len(command.Options) != 4 || command.Permissions != nil {
 					t.Error("invalid command")
 				}
 				writes++
@@ -98,7 +98,7 @@ func TestSuccessfulBuildUpdatesChangedCommand(t *testing.T) {
 		if err := json.NewDecoder(r.Body).Decode(&command); err != nil {
 			t.Error(err)
 		}
-		if len(command.Options) != 3 || command.Options[0].Name != "new" || command.Options[1].Name != "list" || command.Options[2].Name != "help" {
+		if len(command.Options) != 4 || command.Options[0].Name != "new" || command.Options[1].Name != "list" || command.Options[2].Name != "delete" || command.Options[3].Name != "help" {
 			t.Errorf("unexpected options: %+v", command.Options)
 		}
 		writes++

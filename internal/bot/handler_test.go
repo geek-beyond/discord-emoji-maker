@@ -76,7 +76,8 @@ func TestWorker(t *testing.T) {
 	}
 	previews := make(chan []byte, 4)
 	registered := make(chan struct{}, 1)
-	var creates atomic.Int32
+	deletionMessages := make(chan string, 4)
+	var creates, deletes atomic.Int32
 	discord := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
@@ -95,6 +96,14 @@ func TestWorker(t *testing.T) {
 				t.Error("invalid emoji payload")
 			}
 			_, _ = io.WriteString(w, `{"id":"987654321098765432","name":"roger"}`)
+		case r.Method == "GET" && r.URL.Path == "/api/v10/guilds/guild":
+			_, _ = io.WriteString(w, `{"emojis":[{"id":"987654321098765432","name":"roger"}],"roles":[]}`)
+		case r.Method == "DELETE" && r.URL.Path == "/api/v10/guilds/guild/emojis/987654321098765432":
+			if r.Header.Get("Authorization") != "Bot test-only-token" {
+				t.Error("missing Bot authorization")
+			}
+			deletes.Add(1)
+			w.WriteHeader(http.StatusNoContent)
 		case r.Method == "PATCH" && r.URL.Path == "/api/v10/webhooks/123456789012345678/test-only-interaction/messages/@original":
 			if strings.HasPrefix(r.Header.Get("Content-Type"), "multipart/form-data") {
 				if err := r.ParseMultipartForm(1 << 20); err != nil {
@@ -134,10 +143,14 @@ func TestWorker(t *testing.T) {
 				if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
 					t.Error(err)
 				}
-				if !strings.Contains(payload.Content, "987654321098765432") {
-					t.Errorf("unexpected registration message: %s", payload.Content)
+				if strings.HasPrefix(payload.Content, "登録しました") {
+					if !strings.Contains(payload.Content, "987654321098765432") {
+						t.Errorf("unexpected registration message: %s", payload.Content)
+					}
+					registered <- struct{}{}
+				} else {
+					deletionMessages <- payload.Content
 				}
-				registered <- struct{}{}
 			}
 			_, _ = io.WriteString(w, `{"id":"preview"}`)
 		default:
@@ -246,7 +259,7 @@ func TestWorker(t *testing.T) {
 	send := func(kind int, data map[string]any, owner, permissions string) (string, int, error) {
 		id := strconv.FormatInt(sequence.Add(1), 10)
 		payload := map[string]any{
-			"id": id, "application_id": "123456789012345678", "type": kind, "guild_id": "guild", "token": "test-only-interaction", "app_permissions": "8796093022208",
+			"id": id, "application_id": "123456789012345678", "type": kind, "guild_id": "guild", "token": "test-only-interaction", "app_permissions": "8797166764032",
 			"member": map[string]any{"user": map[string]string{"id": owner}, "permissions": permissions}, "data": data,
 		}
 		raw, err := json.Marshal(payload)
@@ -354,6 +367,67 @@ func TestWorker(t *testing.T) {
 	if creates.Load() != 1 {
 		t.Fatalf("emoji registration requests: %d", creates.Load())
 	}
+	deleteCommand := map[string]any{"name": "emoji", "options": []any{
+		map[string]any{"name": "delete", "type": 1, "options": []any{
+			map[string]any{"name": "target", "type": 3, "value": "<:roger:987654321098765432>"},
+		}},
+	}}
+	expect(2, deleteCommand, "user", 4)
+	manage := strconv.FormatUint(1<<30, 10)
+	expectDeletionMessage := func(fragment string) {
+		t.Helper()
+		select {
+		case message := <-deletionMessages:
+			if !strings.Contains(message, fragment) {
+				t.Fatalf("deletion message = %q, want %q", message, fragment)
+			}
+		case <-ctx.Done():
+			t.Fatal("deletion message did not arrive")
+		}
+	}
+	startDeletion := func() string {
+		t.Helper()
+		id, kind, err := send(2, deleteCommand, "user", manage)
+		if err != nil || kind != 5 {
+			t.Fatalf("delete command: type=%d err=%v", kind, err)
+		}
+		expectDeletionMessage("を削除しますか")
+		return id
+	}
+	cancelID := startDeletion()
+	expect(3, map[string]any{"custom_id": "delete-cancel:" + cancelID + ":0"}, "user", 6)
+	expectDeletionMessage("キャンセルしました")
+	confirm := map[string]any{"custom_id": "delete-confirm:" + startDeletion() + ":0"}
+	expect(3, confirm, "user", 4)
+	if _, kind, err := send(3, confirm, "other", manage); err != nil || kind != 4 {
+		t.Fatalf("other user's confirmation: type=%d err=%v", kind, err)
+	}
+	if deletes.Load() != 0 {
+		t.Fatal("deleted before authorized confirmation")
+	}
+	for range 2 {
+		go func() {
+			_, kind, err := send(3, confirm, "user", manage)
+			updates <- outcome{kind, err}
+		}()
+	}
+	kinds = kinds[:0]
+	for range 2 {
+		result := <-updates
+		if result.err != nil {
+			t.Fatal(result.err)
+		}
+		kinds = append(kinds, result.kind)
+	}
+	slices.Sort(kinds)
+	if !slices.Equal(kinds, []int{4, 6}) {
+		t.Fatalf("concurrent deletion confirmations: %v", kinds)
+	}
+	expectDeletionMessage("を削除しました")
+	if deletes.Load() != 1 {
+		t.Fatalf("emoji deletion requests: %d", deletes.Load())
+	}
+
 	// The session survived multiple separately instantiated Go WASM runtimes.
 	// Images and state were read through the real D1 binding throughout the flow.
 }

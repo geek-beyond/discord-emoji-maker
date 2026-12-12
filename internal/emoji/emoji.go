@@ -24,8 +24,10 @@ type Component struct {
 	Component  *Component  `json:"component"`
 }
 type CommandOption struct {
-	Name string `json:"name"`
-	Type int    `json:"type"`
+	Name    string          `json:"name"`
+	Type    int             `json:"type"`
+	Value   string          `json:"value"`
+	Options []CommandOption `json:"options"`
 }
 type Interaction struct {
 	ApplicationID  string `json:"application_id"`
@@ -49,16 +51,17 @@ type Interaction struct {
 	} `json:"data"`
 }
 type Session struct {
-	ID       string `json:"id"`
-	GuildID  string `json:"guildId"`
-	OwnerID  string `json:"ownerId"`
-	Revision int    `json:"revision"`
-	State    string `json:"state"`
-	Expires  int64  `json:"expires"`
-	Text     string `json:"text"`
-	Name     string `json:"name"`
-	Color    string `json:"color"`
-	Outline  string `json:"outline"`
+	DeleteEmojiID string `json:"deleteEmojiId,omitempty"`
+	ID            string `json:"id"`
+	GuildID       string `json:"guildId"`
+	OwnerID       string `json:"ownerId"`
+	Revision      int    `json:"revision"`
+	State         string `json:"state"`
+	Expires       int64  `json:"expires"`
+	Text          string `json:"text"`
+	Name          string `json:"name"`
+	Color         string `json:"color"`
+	Outline       string `json:"outline"`
 }
 type Result struct {
 	Response         map[string]any `json:"response"`
@@ -72,7 +75,8 @@ var Palette = []PaletteColor{{"白", "#ffffff", "⬜"}, {"黒", "#111111", "⬛"
 var emojiName = regexp.MustCompile(`^[A-Za-z0-9_]{2,32}$`)
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
-const helpText = "`/emoji list` でサーバーの静止画絵文字を一覧表示できます。\n\n" +
+const helpText = "`/emoji list` でサーバーの静止画絵文字を一覧表示できます。\n" +
+	"`/emoji delete` でメンションまたはIDを指定し、確認画面から静止画絵文字を削除できます。利用者とBotに絵文字の管理権限が必要です。\n\n" +
 	"**絵文字の作り方**\n" +
 	"1. サーバー内で `/emoji new` を実行します。\n" +
 	"2. テキストと絵文字名を入力して送信します。\n" +
@@ -205,6 +209,9 @@ func Handle(i Interaction, current *Session, now int64) Result {
 	if i.Type == int(discordtypes.InteractionTypePing) {
 		return Result{Response: map[string]any{"type": int(discordtypes.InteractionResponseTypePong)}}
 	}
+	if result, ok := handleDelete(i, current, now); ok {
+		return result
+	}
 	if i.GuildID == "" {
 		return reply("サーバー内で /emoji new を使ってください。")
 	}
@@ -231,7 +238,7 @@ func Handle(i Interaction, current *Session, now int64) Result {
 		return Result{Response: map[string]any{"type": int(discordtypes.InteractionResponseTypeDeferredCreateMessage), "data": map[string]any{"flags": int(discordtypes.MessageFlagEphemeral)}}, Action: "render", Session: &s, ExpectedRevision: -1}
 	}
 	action, id, revision, err := ParseID(i.Data.CustomID)
-	if err != nil || current == nil || current.ID != id {
+	if err != nil || current == nil || current.ID != id || current.DeleteEmojiID != "" {
 		return reply("作成画面が見つかりません。/emoji new で開き直してください。")
 	}
 	s := *current

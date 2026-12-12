@@ -30,6 +30,7 @@ type Store interface {
 
 // DiscordAPI supplies the external operations used by the application.
 type DiscordAPI interface {
+	DeleteGuildEmoji(context.Context, string, string) error
 	ListGuildEmojis(context.Context, string) (emoji.GuildEmojiInventory, error)
 	SendEphemeralFollowup(context.Context, emoji.Interaction, string) error
 	Create(context.Context, emoji.Session, string) (emoji.Emoji, error)
@@ -64,7 +65,7 @@ func ephemeral(w http.ResponseWriter, content string) {
 
 func interactionFailure(w http.ResponseWriter) {
 	log.Print(`{"event":"interaction_failed"}`)
-	ephemeral(w, "処理に失敗しました。少し待ってから /emoji new でやり直してください。")
+	ephemeral(w, "処理に失敗しました。少し待ってからコマンドを実行し直してください。")
 }
 
 func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {

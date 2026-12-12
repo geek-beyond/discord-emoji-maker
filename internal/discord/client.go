@@ -34,6 +34,10 @@ func (d Client) callAPI(ctx context.Context, method, path, contentType, auth str
 		return nil, &emoji.DiscordError{Uncertain: true}
 	}
 	defer func() { _ = response.Body.Close() }()
+	// Fetch exposes a null body for 204 responses, so there is no stream to read.
+	if response.StatusCode == http.StatusNoContent {
+		return nil, nil
+	}
 	data, err := io.ReadAll(io.LimitReader(response.Body, 1<<20))
 	if err != nil {
 		return nil, &emoji.DiscordError{Uncertain: true}
