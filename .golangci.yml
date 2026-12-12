@@ -11,6 +11,13 @@ linters:
     - staticcheck
     - unused
   settings:
+    gocritic:
+      enabled-checks:
+        - ruleguard
+      settings:
+        ruleguard:
+          rules: '${config-path}/tools/lint/names.go'
+          failOn: all
     revive:
       rules:
         - name: argument-limit
