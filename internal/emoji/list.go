@@ -9,7 +9,7 @@ import (
 	"unicode/utf8"
 )
 
-type GuildEmojis struct {
+type GuildEmojiInventory struct {
 	BoostLevel   int
 	HasMoreEmoji bool
 	Emojis       []GuildEmoji
@@ -22,7 +22,7 @@ type GuildEmoji struct {
 
 const listPagePrefix = "emoji-list/"
 
-func ParseListPageRequest(i Interaction) (page int, ok bool) {
+func ParseRequestedListPage(i Interaction) (page int, ok bool) {
 	if i.Type == 2 && i.Data.Name == "emoji" && len(i.Data.Options) == 1 {
 		option := i.Data.Options[0]
 		return 0, option.Type == 1 && option.Name == "list"
@@ -37,7 +37,7 @@ func ParseListPageRequest(i Interaction) (page int, ok bool) {
 	return 0, false
 }
 
-func BuildEmojiListView(guild GuildEmojis, page int, ownerID string) map[string]any {
+func BuildEmojiListView(guild GuildEmojiInventory, page int, ownerID string) map[string]any {
 	items := make([]GuildEmoji, 0, len(guild.Emojis))
 	used := 0
 	for _, item := range guild.Emojis {

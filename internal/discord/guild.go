@@ -10,10 +10,10 @@ import (
 	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 )
 
-func (d Client) FetchGuildEmojis(ctx context.Context, guildID string) (emoji.GuildEmojis, error) {
+func (d Client) FetchGuildEmojiInventory(ctx context.Context, guildID string) (emoji.GuildEmojiInventory, error) {
 	data, err := d.request(ctx, http.MethodGet, "/guilds/"+url.PathEscape(guildID), "application/json", "Bot "+d.BotToken, nil)
 	if err != nil {
-		return emoji.GuildEmojis{}, err
+		return emoji.GuildEmojiInventory{}, err
 	}
 	var guild struct {
 		BoostLevel *int `json:"premium_tier"`
@@ -32,7 +32,7 @@ func (d Client) FetchGuildEmojis(ctx context.Context, guildID string) (emoji.Gui
 		}
 	}
 	if json.Unmarshal(data, &guild) != nil || guild.BoostLevel == nil || guild.Emojis == nil || guild.Roles == nil {
-		return emoji.GuildEmojis{}, &emoji.DiscordError{Uncertain: true}
+		return emoji.GuildEmojiInventory{}, &emoji.DiscordError{Uncertain: true}
 	}
 	subscriptionRoles := make(map[string]bool)
 	for _, role := range guild.Roles {
@@ -40,10 +40,10 @@ func (d Client) FetchGuildEmojis(ctx context.Context, guildID string) (emoji.Gui
 			subscriptionRoles[role.ID] = true
 		}
 	}
-	result := emoji.GuildEmojis{BoostLevel: *guild.BoostLevel, HasMoreEmoji: slices.Contains(guild.Features, "MORE_EMOJI")}
+	result := emoji.GuildEmojiInventory{BoostLevel: *guild.BoostLevel, HasMoreEmoji: slices.Contains(guild.Features, "MORE_EMOJI")}
 	for _, item := range guild.Emojis {
 		if item.ID == "" || item.Name == "" {
-			return emoji.GuildEmojis{}, &emoji.DiscordError{Uncertain: true}
+			return emoji.GuildEmojiInventory{}, &emoji.DiscordError{Uncertain: true}
 		}
 		separate := item.Managed || slices.ContainsFunc(item.Roles, func(role string) bool { return subscriptionRoles[role] })
 		result.Emojis = append(result.Emojis, emoji.GuildEmoji{Emoji: item.Emoji, Animated: item.Animated, SeparateSlots: separate})

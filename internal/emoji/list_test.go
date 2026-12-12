@@ -46,7 +46,7 @@ func TestBuildEmojiListViewWithMoreEmoji(t *testing.T) {
 		{name: "tier three with more emoji", boost: 3, want: "通常枠の上限 250 ／ 残り 250"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			message := BuildEmojiListView(GuildEmojis{BoostLevel: tc.boost, HasMoreEmoji: true}, 0, "")
+			message := BuildEmojiListView(GuildEmojiInventory{BoostLevel: tc.boost, HasMoreEmoji: true}, 0, "")
 			text := message["components"].([]map[string]any)[0]["content"].(string)
 			if !strings.Contains(text, tc.want) {
 				t.Fatalf("got %q, want %q", text, tc.want)

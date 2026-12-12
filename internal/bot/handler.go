@@ -27,7 +27,7 @@ type Store interface {
 
 // DiscordAPI supplies the external operations used by the application.
 type DiscordAPI interface {
-	FetchGuildEmojis(context.Context, string) (emoji.GuildEmojis, error)
+	FetchGuildEmojiInventory(context.Context, string) (emoji.GuildEmojiInventory, error)
 	SendEphemeralFollowup(context.Context, emoji.Interaction, string) error
 	Create(context.Context, emoji.Session, string) (emoji.Emoji, error)
 	Edit(context.Context, emoji.Interaction, map[string]any, []byte) error
@@ -125,7 +125,7 @@ func (h *Handler) readSession(ctx context.Context, customID string) (*Stored, er
 }
 
 func (h *Handler) handleInteraction(w http.ResponseWriter, ctx context.Context, i emoji.Interaction) {
-	if page, ok := emoji.ParseListPageRequest(i); ok && i.GuildID != "" {
+	if page, ok := emoji.ParseRequestedListPage(i); ok && i.GuildID != "" {
 		h.handleEmojiList(w, ctx, i, page)
 		return
 	}
