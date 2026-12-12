@@ -9,7 +9,6 @@ import (
 	"strings"
 	"testing"
 
-	discordtypes "github.com/disgoorg/disgo/discord"
 	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 )
 
@@ -99,7 +98,7 @@ func TestListGuildEmojis(t *testing.T) {
 			t.Errorf("unexpected guild lookup: %s %s", r.Method, r.URL.Path)
 		}
 		_, _ = io.WriteString(w, `{
-			"premium_tier": 1,
+			"features": ["MORE_EMOJI"],
 			"roles": [{"id": "subscription", "tags": {"subscription_listing_id": "123"}}],
 			"emojis": [
 				{"id": "1", "name": "regular", "available": false},
@@ -115,7 +114,7 @@ func TestListGuildEmojis(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if guild.BoostLevel != discordtypes.PremiumTier1 || len(guild.Emojis) != 4 || guild.Emojis[0].SeparateSlots ||
+	if !guild.HasMoreEmoji || len(guild.Emojis) != 4 || guild.Emojis[0].SeparateSlots ||
 		!guild.Emojis[1].SeparateSlots || !guild.Emojis[2].SeparateSlots || !guild.Emojis[3].Animated {
 		t.Fatalf("unexpected inventory: %+v", guild)
 	}

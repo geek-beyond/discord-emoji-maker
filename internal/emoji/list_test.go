@@ -5,8 +5,6 @@ import (
 	"strings"
 	"testing"
 	"unicode/utf8"
-
-	discordtypes "github.com/disgoorg/disgo/discord"
 )
 
 func TestEmojiListPageLimit(t *testing.T) {
@@ -40,21 +38,10 @@ func TestEmojiListPageLimit(t *testing.T) {
 }
 
 func TestBuildEmojiListViewWithMoreEmoji(t *testing.T) {
-	for _, tc := range []struct {
-		name  string
-		boost discordtypes.PremiumTier
-		want  string
-	}{
-		{name: "base with more emoji", want: "通常枠の上限 200 ／ 残り 200"},
-		{name: "tier three with more emoji", boost: discordtypes.PremiumTier3, want: "通常枠の上限 250 ／ 残り 250"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			message := BuildEmojiListView(GuildEmojiInventory{BoostLevel: tc.boost, HasMoreEmoji: true}, 0, "")
-			text := message["components"].([]map[string]any)[0]["content"].(string)
-			if !strings.Contains(text, tc.want) {
-				t.Fatalf("got %q, want %q", text, tc.want)
-			}
-		})
+	message := BuildEmojiListView(GuildEmojiInventory{HasMoreEmoji: true}, 0, "")
+	text := message["components"].([]map[string]any)[0]["content"].(string)
+	if !strings.Contains(text, "通常枠の上限 200 ／ 残り 200") {
+		t.Fatalf("unexpected list: %s", text)
 	}
 }
 

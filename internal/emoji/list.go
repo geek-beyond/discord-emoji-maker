@@ -12,7 +12,6 @@ import (
 )
 
 type GuildEmojiInventory struct {
-	BoostLevel   discordtypes.PremiumTier
 	HasMoreEmoji bool
 	Emojis       []GuildEmoji
 }
@@ -57,16 +56,8 @@ func BuildEmojiListView(guild GuildEmojiInventory, page int, ownerID string) map
 	})
 
 	limit := 50
-	switch guild.BoostLevel {
-	case discordtypes.PremiumTier1:
-		limit = 100
-	case discordtypes.PremiumTier2:
-		limit = 150
-	case discordtypes.PremiumTier3:
-		limit = 250
-	}
 	if guild.HasMoreEmoji {
-		limit = max(limit, 200)
+		limit = 200
 	}
 	header := fmt.Sprintf("**静止画絵文字**\n登録数 %d ／ 通常枠の上限 %d ／ 残り %d", len(items), limit, max(0, limit-used))
 	if used != len(items) {
