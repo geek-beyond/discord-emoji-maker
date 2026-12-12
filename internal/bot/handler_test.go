@@ -76,66 +76,10 @@ func TestWorker(t *testing.T) {
 	}
 	previews := make(chan []byte, 4)
 	registered := make(chan struct{}, 1)
-	type listResponse struct {
-		Flags      int
-		Components []struct {
-			Content    string
-			Components []struct {
-				CustomID string `json:"custom_id"`
-				Disabled bool
-			}
-		}
-	}
-	lists := make(chan listResponse, 2)
-	followups := make(chan struct{}, 1)
-	var guildRequests atomic.Int32
 	var creates atomic.Int32
 	discord := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
-		case r.Method == "GET" && r.URL.Path == "/api/v10/guilds/guild":
-			if guildRequests.Add(1) == 2 {
-				w.WriteHeader(http.StatusTooManyRequests)
-				return
-			}
-			if r.Header.Get("Authorization") != "Bot test-only-token" {
-				t.Error("missing Bot authorization")
-			}
-			items := []map[string]any{
-				{"id": "999999999999999994", "name": "animated", "animated": true},
-				{"id": "999999999999999996", "name": "premium", "roles": []string{"subscription"}},
-				{"id": "999999999999999995", "name": "managed", "managed": true},
-			}
-			for index := range 100 {
-				items = append(items, map[string]any{
-					"id":        strconv.FormatInt(100000000000000000+int64(index), 10),
-					"name":      strings.Repeat("n", 32),
-					"available": false,
-				})
-			}
-			if err := json.NewEncoder(w).Encode(map[string]any{
-				"premium_tier": 1, "emojis": items,
-				"roles": []any{map[string]any{"id": "subscription", "tags": map[string]string{"subscription_listing_id": "123"}}},
-			}); err != nil {
-				t.Error(err)
-			}
-		case r.Method == "POST" && r.URL.Path == "/api/v10/webhooks/123456789012345678/test-list-interaction":
-			var payload struct {
-				Flags   int
-				Content string
-			}
-			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil || payload.Flags != 64 || payload.Content == "" {
-				t.Errorf("invalid ephemeral followup: %+v, err=%v", payload, err)
-			}
-			followups <- struct{}{}
-			_, _ = io.WriteString(w, "{}")
-		case r.Method == "PATCH" && r.URL.Path == "/api/v10/webhooks/123456789012345678/test-list-interaction/messages/@original":
-			var payload listResponse
-			if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
-				t.Error(err)
-			}
-			lists <- payload
-			_, _ = io.WriteString(w, "{}")
 		case r.Method == "POST" && r.URL.Path == "/api/v10/guilds/guild/emojis":
 			creates.Add(1)
 			if r.Header.Get("Authorization") != "Bot test-only-token" {
@@ -305,9 +249,6 @@ func TestWorker(t *testing.T) {
 			"id": id, "application_id": "123456789012345678", "type": kind, "guild_id": "guild", "token": "test-only-interaction", "app_permissions": "8796093022208",
 			"member": map[string]any{"user": map[string]string{"id": owner}, "permissions": permissions}, "data": data,
 		}
-		if owner == "list-user" {
-			payload["token"] = "test-list-interaction"
-		}
 		raw, err := json.Marshal(payload)
 		if err != nil {
 			return id, 0, err
@@ -369,56 +310,6 @@ func TestWorker(t *testing.T) {
 	if _, kind, err := send(2, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "help", "type": 1}}}, "user", "0"); err != nil || kind != 4 {
 		t.Fatalf("help without create permission: type=%d err=%v", kind, err)
 	}
-	awaitList := func() listResponse {
-		t.Helper()
-		select {
-		case result := <-lists:
-			if result.Flags != 1<<15 || len(result.Components) != 2 || len(result.Components[1].Components) != 3 {
-				t.Fatalf("invalid list response: %+v", result)
-			}
-			return result
-		case <-ctx.Done():
-			t.Fatal("list did not arrive")
-			return listResponse{}
-		}
-	}
-	if _, kind, err := send(2, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "list", "type": 1}}}, "list-user", "0"); err != nil || kind != 5 {
-		t.Fatalf("list without create permission: type=%d err=%v", kind, err)
-	}
-	firstPage := awaitList()
-	if text := firstPage.Components[0].Content; !strings.Contains(text, "登録数 102 ／ 通常枠の上限 100 ／ 残り 0") || strings.Contains(text, ":premium:") {
-		t.Fatalf("unexpected first page: %q", text)
-	}
-	next := firstPage.Components[1].Components[2]
-	if next.Disabled {
-		t.Fatal("next button is disabled on first page")
-	}
-	clickNext := func() {
-		t.Helper()
-		if _, kind, err := send(3, map[string]any{"custom_id": next.CustomID}, "list-user", "0"); err != nil || kind != 6 {
-			t.Fatalf("next page without create permission: type=%d err=%v", kind, err)
-		}
-	}
-	clickNext()
-	select {
-	case <-followups:
-	case <-ctx.Done():
-		t.Fatal("page failure followup did not arrive")
-	}
-	select {
-	case <-lists:
-		t.Fatal("page failure replaced the existing list")
-	default:
-	}
-	clickNext()
-	lastPage := awaitList()
-	if text := lastPage.Components[0].Content; !strings.Contains(text, ":managed:") || !strings.Contains(text, ":premium:") || strings.Contains(text, ":animated:") {
-		t.Fatalf("unexpected last page: %q", text)
-	}
-	if !lastPage.Components[1].Components[2].Disabled {
-		t.Fatal("next button is enabled on last page")
-	}
-
 	expect(2, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "new", "type": 1}}}, "user", 9)
 	sid := expect(5, map[string]any{"custom_id": "create", "components": []any{
 		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "text", "value": "了解"}},

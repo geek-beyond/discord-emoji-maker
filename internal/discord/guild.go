@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"slices"
 
+	discordtypes "github.com/disgoorg/disgo/discord"
 	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 )
 
@@ -16,7 +17,7 @@ func (d Client) ListGuildEmojis(ctx context.Context, guildID string) (emoji.Guil
 		return emoji.GuildEmojiInventory{}, err
 	}
 	var guild struct {
-		BoostLevel *int `json:"premium_tier"`
+		BoostLevel *discordtypes.PremiumTier `json:"premium_tier"`
 		Features   []string
 		Emojis     []struct {
 			emoji.Emoji

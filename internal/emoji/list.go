@@ -12,7 +12,7 @@ import (
 )
 
 type GuildEmojiInventory struct {
-	BoostLevel   int
+	BoostLevel   discordtypes.PremiumTier
 	HasMoreEmoji bool
 	Emojis       []GuildEmoji
 }
@@ -58,11 +58,11 @@ func BuildEmojiListView(guild GuildEmojiInventory, page int, ownerID string) map
 
 	limit := 50
 	switch guild.BoostLevel {
-	case 1:
+	case discordtypes.PremiumTier1:
 		limit = 100
-	case 2:
+	case discordtypes.PremiumTier2:
 		limit = 150
-	case 3:
+	case discordtypes.PremiumTier3:
 		limit = 250
 	}
 	if guild.HasMoreEmoji {
