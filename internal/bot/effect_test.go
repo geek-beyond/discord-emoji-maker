@@ -20,6 +20,7 @@ func (s effectStore) Finish(ctx context.Context, session emoji.Session, previous
 }
 
 type effectDiscord struct {
+	DiscordAPI
 	create func(context.Context, emoji.Session, string) (emoji.Emoji, error)
 	edit   func(context.Context, emoji.Interaction, map[string]any, []byte) error
 }

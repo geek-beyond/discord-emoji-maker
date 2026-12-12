@@ -30,8 +30,9 @@ type CommandOption struct {
 }
 
 func EmojiCommand() Command {
-	return Command{Type: 1, Name: "emoji", Description: "サーバー絵文字を作成します", IntegrationTypes: []int{0}, Contexts: []int{0}, Options: []CommandOption{
+	return Command{Type: 1, Name: "emoji", Description: "サーバー絵文字を作成・閲覧します", IntegrationTypes: []int{0}, Contexts: []int{0}, Options: []CommandOption{
 		{Type: 1, Name: "new", Description: "テキストからサーバー絵文字を作成します"},
+		{Type: 1, Name: "list", Description: "サーバーの静止画絵文字を一覧表示します"},
 		{Type: 1, Name: "help", Description: "絵文字Botの使い方を表示します"},
 	}}
 }

@@ -27,6 +27,7 @@ type Store interface {
 
 // DiscordAPI supplies the external operations used by the application.
 type DiscordAPI interface {
+	GuildEmojis(context.Context, string) (emoji.GuildEmojis, error)
 	Create(context.Context, emoji.Session, string) (emoji.Emoji, error)
 	Edit(context.Context, emoji.Interaction, map[string]any, []byte) error
 }
@@ -123,6 +124,10 @@ func (h *Handler) readSession(ctx context.Context, customID string) (*Stored, er
 }
 
 func (h *Handler) handleInteraction(w http.ResponseWriter, ctx context.Context, i emoji.Interaction) {
+	if page, ok := emoji.ListPageRequest(i); ok && i.GuildID != "" {
+		h.handleEmojiList(w, ctx, i, page)
+		return
+	}
 	stored, err := h.readSession(ctx, i.Data.CustomID)
 	if err != nil {
 		interactionFailure(w)
@@ -153,13 +158,19 @@ func (h *Handler) handleInteraction(w http.ResponseWriter, ctx context.Context, 
 }
 
 func (h *Handler) startEffect(ctx context.Context, i emoji.Interaction, effect emoji.Result, png string) {
+	h.startBackground(ctx, i, effect.Action, func(ctx context.Context) error {
+		return h.effect(ctx, i, effect, png)
+	})
+}
+
+func (h *Handler) startBackground(ctx context.Context, i emoji.Interaction, action string, run func(context.Context) error) {
 	h.Background(func() {
 		// Request cancellation must not cancel work attached to waitUntil.
 		ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 25*time.Second)
 		defer cancel()
-		if err := h.effect(ctx, i, effect, png); err != nil {
+		if err := run(ctx); err != nil {
 			// Never log tokens, URLs, input text, or transport error strings.
-			data, _ := json.Marshal(map[string]string{"event": "effect_failed", "interactionId": i.ID, "action": effect.Action})
+			data, _ := json.Marshal(map[string]string{"event": "effect_failed", "interactionId": i.ID, "action": action})
 			log.Print(string(data))
 		}
 	})

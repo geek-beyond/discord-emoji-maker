@@ -70,7 +70,8 @@ var Palette = []PaletteColor{{"白", "#ffffff", "⬜"}, {"黒", "#111111", "⬛"
 var emojiName = regexp.MustCompile(`^[A-Za-z0-9_]{2,32}$`)
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
-const helpText = "**絵文字の作り方**\n" +
+const helpText = "`/emoji list` でサーバーの静止画絵文字を一覧表示できます。\n\n" +
+	"**絵文字の作り方**\n" +
 	"1. サーバー内で `/emoji new` を実行します。\n" +
 	"2. テキストと絵文字名を入力して送信します。\n" +
 	"3. プレビューで文字色・縁色を選び、**サーバーに登録**を押します。縁色は「縁なし」も選べます。\n" +
