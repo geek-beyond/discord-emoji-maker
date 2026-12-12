@@ -11,7 +11,7 @@ func (h *Handler) effect(ctx context.Context, i emoji.Interaction, effect emoji.
 	s := *effect.Session
 	switch effect.Action {
 	case "render":
-		image, err := h.Render(s)
+		image, err := h.Renderer.Render(s)
 		return h.complete(ctx, i, emoji.RenderCompleted(s, err), "rendering", base64.StdEncoding.EncodeToString(image))
 	case "register":
 		if png == "" {

@@ -1,6 +1,6 @@
 package bot
 
-//go:generate go tool mimic gen -o mock_test.go -pkg bot . Store DiscordAPI
+//go:generate go tool mimic gen -o mock_test.go -pkg bot . Store DiscordAPI Renderer
 
 import (
 	"context"
@@ -36,11 +36,15 @@ type DiscordAPI interface {
 	Edit(context.Context, emoji.Interaction, map[string]any, []byte) error
 }
 
+type Renderer interface {
+	Render(emoji.Session) ([]byte, error)
+}
+
 type Handler struct {
 	ApplicationID, PublicKey string
 	Store                    Store
 	Discord                  DiscordAPI
-	Render                   func(emoji.Session) ([]byte, error)
+	Renderer                 Renderer
 	Background               func(func())
 }
 

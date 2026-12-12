@@ -23,6 +23,22 @@ import (
 	"github.com/syumai/workers-go/cloudflare/queues"
 )
 
+// lazyRenderer parses the font on the first render request.
+type lazyRenderer struct {
+	engine *renderer.Renderer
+}
+
+func (r *lazyRenderer) Render(s emoji.Session) ([]byte, error) {
+	if r.engine == nil {
+		engine, err := renderer.Default()
+		if err != nil {
+			return nil, err
+		}
+		r.engine = engine
+	}
+	return r.engine.Render(s)
+}
+
 func main() {
 	log.SetFlags(0)
 	connector, err := d1.OpenConnector("DB")
@@ -33,17 +49,6 @@ func main() {
 	client := fetch.NewClient().HTTPClient(fetch.RedirectModeManual)
 	client.Timeout = 12 * time.Second
 	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	// Parse the font only for requests that actually render an image.
-	var engine *renderer.Renderer
-	render := func(s emoji.Session) ([]byte, error) {
-		if engine == nil {
-			engine, err = renderer.Default()
-			if err != nil {
-				return nil, err
-			}
-		}
-		return engine.Render(s)
-	}
 	apiURL := cloudflare.Getenv("DISCORD_API_BASE_URL")
 	if apiURL == "" {
 		apiURL = "https://discord.com/api/v10"
@@ -67,7 +72,8 @@ func main() {
 		PublicKey:     cloudflare.Getenv("DISCORD_PUBLIC_KEY"),
 		Store:         store,
 		Discord:       discordClient,
-		Render:        render, Background: cloudflare.WaitUntil,
+		Renderer:      &lazyRenderer{},
+		Background:    cloudflare.WaitUntil,
 	})
 	workers.Ready()
 	// Keep Go alive after the HTTP body closes so waitUntil tasks can finish.
