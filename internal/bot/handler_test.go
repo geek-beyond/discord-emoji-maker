@@ -21,6 +21,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	discordtypes "github.com/disgoorg/disgo/discord"
 )
 
 func TestHTTPGuards(t *testing.T) {
@@ -248,11 +250,11 @@ func TestWorker(t *testing.T) {
 	}
 	var sequence atomic.Int64
 	sequence.Store(100000000000000000)
-	send := func(kind int, data map[string]any, owner, permissions string) (string, int, error) {
+	send := func(kind discordtypes.InteractionType, data map[string]any, owner string, permissions discordtypes.Permissions) (string, discordtypes.InteractionResponseType, error) {
 		id := strconv.FormatInt(sequence.Add(1), 10)
 		payload := map[string]any{
-			"id": id, "application_id": "123456789012345678", "type": kind, "guild_id": "guild", "token": "test-only-interaction", "app_permissions": "8797166764032",
-			"member": map[string]any{"user": map[string]string{"id": owner}, "permissions": permissions}, "data": data,
+			"id": id, "application_id": "123456789012345678", "type": kind, "guild_id": "guild", "token": "test-only-interaction", "app_permissions": (discordtypes.PermissionCreateGuildExpressions | discordtypes.PermissionManageGuildExpressions).String(),
+			"member": map[string]any{"user": map[string]string{"id": owner}, "permissions": permissions.String()}, "data": data,
 		}
 		raw, err := json.Marshal(payload)
 		if err != nil {
@@ -274,13 +276,15 @@ func TestWorker(t *testing.T) {
 		if response.StatusCode != 200 {
 			return id, 0, fmt.Errorf("interaction HTTP %d", response.StatusCode)
 		}
-		var result struct{ Type int }
+		var result struct {
+			Type discordtypes.InteractionResponseType
+		}
 		err = json.NewDecoder(response.Body).Decode(&result)
 		return id, result.Type, err
 	}
-	expect := func(kind int, data map[string]any, owner string, want int) string {
+	expect := func(kind discordtypes.InteractionType, data map[string]any, owner string, want discordtypes.InteractionResponseType) string {
 		t.Helper()
-		id, got, err := send(kind, data, owner, "8796093022208")
+		id, got, err := send(kind, data, owner, discordtypes.PermissionCreateGuildExpressions)
 		if err != nil || got != want {
 			t.Fatalf("interaction type=%d: got %d want %d, err=%v", kind, got, want, err)
 		}
@@ -303,7 +307,7 @@ func TestWorker(t *testing.T) {
 			return nil
 		}
 	}
-	expect(1, map[string]any{}, "user", 1)
+	expect(discordtypes.InteractionTypePing, map[string]any{}, "user", discordtypes.InteractionResponseTypePong)
 	response, err := client.Post(endpoint+"/interactions", "application/json", strings.NewReader("{}"))
 	if err != nil {
 		t.Fatal(err)
@@ -312,28 +316,28 @@ func TestWorker(t *testing.T) {
 	if response.StatusCode != 401 {
 		t.Fatalf("unsigned interaction: %d", response.StatusCode)
 	}
-	if _, kind, err := send(2, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "help", "type": 1}}}, "user", "0"); err != nil || kind != 4 {
+	if _, kind, err := send(discordtypes.InteractionTypeApplicationCommand, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "help", "type": discordtypes.ApplicationCommandOptionTypeSubCommand}}}, "user", 0); err != nil || kind != discordtypes.InteractionResponseTypeCreateMessage {
 		t.Fatalf("help without create permission: type=%d err=%v", kind, err)
 	}
-	expect(2, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "new", "type": 1}}}, "user", 9)
-	sid := expect(5, map[string]any{"custom_id": "create", "components": []any{
-		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "text", "value": "了解"}},
-		map[string]any{"type": 18, "component": map[string]any{"type": 4, "custom_id": "name", "value": "roger"}},
-	}}, "user", 5)
+	expect(discordtypes.InteractionTypeApplicationCommand, map[string]any{"name": "emoji", "options": []any{map[string]any{"name": "new", "type": discordtypes.ApplicationCommandOptionTypeSubCommand}}}, "user", discordtypes.InteractionResponseTypeModal)
+	sid := expect(discordtypes.InteractionTypeModalSubmit, map[string]any{"custom_id": "create", "components": []any{
+		map[string]any{"type": discordtypes.ComponentTypeLabel, "component": map[string]any{"type": discordtypes.ComponentTypeTextInput, "custom_id": "text", "value": "了解"}},
+		map[string]any{"type": discordtypes.ComponentTypeLabel, "component": map[string]any{"type": discordtypes.ComponentTypeTextInput, "custom_id": "name", "value": "roger"}},
+	}}, "user", discordtypes.InteractionResponseTypeDeferredCreateMessage)
 	first := preview()
-	expect(3, map[string]any{"custom_id": "register:" + sid + ":0"}, "other", 4)
+	expect(discordtypes.InteractionTypeComponent, map[string]any{"custom_id": "register:" + sid + ":0"}, "other", discordtypes.InteractionResponseTypeCreateMessage)
 	type outcome struct {
-		kind int
+		kind discordtypes.InteractionResponseType
 		err  error
 	}
 	updates := make(chan outcome, 2)
 	for range 2 {
 		go func() {
-			_, kind, err := send(3, map[string]any{"custom_id": "color:" + sid + ":0", "values": []string{"#ef4444"}}, "user", "8796093022208")
+			_, kind, err := send(discordtypes.InteractionTypeComponent, map[string]any{"custom_id": "color:" + sid + ":0", "values": []string{"#ef4444"}}, "user", discordtypes.PermissionCreateGuildExpressions)
 			updates <- outcome{kind, err}
 		}()
 	}
-	kinds := []int{}
+	kinds := []discordtypes.InteractionResponseType{}
 	for range 2 {
 		result := <-updates
 		if result.err != nil {
@@ -342,14 +346,14 @@ func TestWorker(t *testing.T) {
 		kinds = append(kinds, result.kind)
 	}
 	slices.Sort(kinds)
-	if !slices.Equal(kinds, []int{4, 6}) {
+	if !slices.Equal(kinds, []discordtypes.InteractionResponseType{discordtypes.InteractionResponseTypeCreateMessage, discordtypes.InteractionResponseTypeDeferredUpdateMessage}) {
 		t.Fatalf("concurrent updates: %v", kinds)
 	}
 	if bytes.Equal(first, preview()) {
 		t.Fatal("color change did not change the image")
 	}
-	expect(3, map[string]any{"custom_id": "register:" + sid + ":0"}, "user", 4)
-	expect(3, map[string]any{"custom_id": "register:" + sid + ":1"}, "user", 6)
+	expect(discordtypes.InteractionTypeComponent, map[string]any{"custom_id": "register:" + sid + ":0"}, "user", discordtypes.InteractionResponseTypeCreateMessage)
+	expect(discordtypes.InteractionTypeComponent, map[string]any{"custom_id": "register:" + sid + ":1"}, "user", discordtypes.InteractionResponseTypeDeferredUpdateMessage)
 	expectMessage := func(fragment string) {
 		t.Helper()
 		select {
@@ -362,32 +366,32 @@ func TestWorker(t *testing.T) {
 		}
 	}
 	expectMessage("登録しました：<:roger:987654321098765432>")
-	expect(3, map[string]any{"custom_id": "register:" + sid + ":1"}, "user", 4)
+	expect(discordtypes.InteractionTypeComponent, map[string]any{"custom_id": "register:" + sid + ":1"}, "user", discordtypes.InteractionResponseTypeCreateMessage)
 	if creates.Load() != 1 {
 		t.Fatalf("emoji registration requests: %d", creates.Load())
 	}
 	deleteCommand := map[string]any{"name": "emoji", "options": []any{
-		map[string]any{"name": "delete", "type": 1, "options": []any{
-			map[string]any{"name": "target", "type": 3, "value": "roger"},
+		map[string]any{"name": "delete", "type": discordtypes.ApplicationCommandOptionTypeSubCommand, "options": []any{
+			map[string]any{"name": "target", "type": discordtypes.ApplicationCommandOptionTypeString, "value": "roger"},
 		}},
 	}}
-	expect(2, deleteCommand, "user", 4)
-	manage := strconv.FormatUint(1<<30, 10)
+	expect(discordtypes.InteractionTypeApplicationCommand, deleteCommand, "user", discordtypes.InteractionResponseTypeCreateMessage)
+	manage := discordtypes.PermissionManageGuildExpressions
 	startDeletion := func() string {
 		t.Helper()
-		id, kind, err := send(2, deleteCommand, "user", manage)
-		if err != nil || kind != 5 {
+		id, kind, err := send(discordtypes.InteractionTypeApplicationCommand, deleteCommand, "user", manage)
+		if err != nil || kind != discordtypes.InteractionResponseTypeDeferredCreateMessage {
 			t.Fatalf("delete command: type=%d err=%v", kind, err)
 		}
 		expectMessage("を削除しますか")
 		return id
 	}
 	cancelID := startDeletion()
-	expect(3, map[string]any{"custom_id": "delete-cancel:" + cancelID + ":0"}, "user", 6)
+	expect(discordtypes.InteractionTypeComponent, map[string]any{"custom_id": "delete-cancel:" + cancelID + ":0"}, "user", discordtypes.InteractionResponseTypeDeferredUpdateMessage)
 	expectMessage("キャンセルしました")
 	confirm := map[string]any{"custom_id": "delete-confirm:" + startDeletion() + ":0"}
-	expect(3, confirm, "user", 4)
-	if _, kind, err := send(3, confirm, "other", manage); err != nil || kind != 4 {
+	expect(discordtypes.InteractionTypeComponent, confirm, "user", discordtypes.InteractionResponseTypeCreateMessage)
+	if _, kind, err := send(discordtypes.InteractionTypeComponent, confirm, "other", manage); err != nil || kind != discordtypes.InteractionResponseTypeCreateMessage {
 		t.Fatalf("other user's confirmation: type=%d err=%v", kind, err)
 	}
 	if deletes.Load() != 0 {
@@ -395,7 +399,7 @@ func TestWorker(t *testing.T) {
 	}
 	for range 2 {
 		go func() {
-			_, kind, err := send(3, confirm, "user", manage)
+			_, kind, err := send(discordtypes.InteractionTypeComponent, confirm, "user", manage)
 			updates <- outcome{kind, err}
 		}()
 	}
@@ -408,7 +412,7 @@ func TestWorker(t *testing.T) {
 		kinds = append(kinds, result.kind)
 	}
 	slices.Sort(kinds)
-	if !slices.Equal(kinds, []int{4, 6}) {
+	if !slices.Equal(kinds, []discordtypes.InteractionResponseType{discordtypes.InteractionResponseTypeCreateMessage, discordtypes.InteractionResponseTypeDeferredUpdateMessage}) {
 		t.Fatalf("concurrent deletion confirmations: %v", kinds)
 	}
 	expectMessage("を削除しました")

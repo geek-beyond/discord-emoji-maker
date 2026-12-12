@@ -10,6 +10,11 @@ import (
 	discordtypes "github.com/disgoorg/disgo/discord"
 )
 
+const (
+	deleteConfirmationSeconds = 5 * 60
+	discordUnknownEmojiCode   = 10014
+)
+
 func canManage(permissions string) bool {
 	p, err := strconv.ParseUint(permissions, 10, 64)
 	return err == nil && p&uint64(discordtypes.PermissionAdministrator|discordtypes.PermissionManageGuildExpressions) != 0
@@ -30,7 +35,7 @@ func handleDelete(i Interaction, current *Session, now int64) (Result, bool) {
 		if !emojiName.MatchString(name) {
 			return reply("絵文字名を入力してください（例：test）。"), true
 		}
-		s := Session{ID: i.ID, GuildID: i.GuildID, OwnerID: i.Member.User.ID, Name: name, State: "finding", Expires: now + 300}
+		s := Session{ID: i.ID, GuildID: i.GuildID, OwnerID: i.Member.User.ID, Name: name, State: "finding", Expires: now + deleteConfirmationSeconds}
 		return Result{
 			Response: map[string]any{"type": int(discordtypes.InteractionResponseTypeDeferredCreateMessage), "data": map[string]any{"flags": int(discordtypes.MessageFlagEphemeral)}},
 			Action:   "find-delete-target", Session: &s, ExpectedRevision: -1,
@@ -117,7 +122,7 @@ func DeletionCompleted(s Session, failure error) Completion {
 	case !errors.As(failure, &apiError) || apiError.Uncertain:
 		s.State = "unknown"
 		content = "削除結果を確認できませんでした。/emoji list で現在の一覧を確認してください。"
-	case apiError.Status == http.StatusNotFound && apiError.Code == 10014:
+	case apiError.Status == http.StatusNotFound && apiError.Code == discordUnknownEmojiCode:
 		content = "指定の絵文字はすでに存在しません。"
 	case apiError.Status == http.StatusForbidden:
 		content = "Botの絵文字管理権限を確認してください。"
