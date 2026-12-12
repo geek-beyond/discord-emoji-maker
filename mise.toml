@@ -72,6 +72,11 @@ description = "Go単体テストとWorker結合テストを実行する（事前
 env = { GOOS = "", GOARCH = "" }
 run = "go test -count=1 -timeout=90s ./..."
 
+[tasks."mocks:generate"]
+description = "mimicでBotの単体テスト用モックを生成する"
+tools = { "go:github.com/sivchari/mimic/cmd/mimic" = "0.1.1" }
+run = "mimic gen -o internal/bot/mock_test.go -pkg bot ./internal/bot Store DiscordAPI"
+
 [tasks.architecture]
 description = "wrangler.jsoncからCloudflare構成図を更新する"
 env = { GOOS = "", GOARCH = "" }

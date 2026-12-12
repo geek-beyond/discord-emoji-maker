@@ -12,6 +12,8 @@ miseでツールを導入した後、`hooks:install`でGit hooksを有効にし�
 
 pre-commitは`check`、pre-pushは`check:all`を実行します。GitHub Actionsではworkflowに検査の順序を記載します。結合テストは実際のWASMとテスト専用のローカルD1を使い、Discord APIはGoのHTTPサーバーへ差し替えます。
 
+単体テストではmimicで生成したモックを使います。`Store`や`DiscordAPI`のインターフェースを変更したら、`mocks:generate` taskでモックを再生成します。
+
 ## 実装と保存
 
 Cloudflare Workers上で[workers-go](https://github.com/syumai/workers-go)を使い、HTTP処理・署名検証・権限確認・画面構築・画像生成・D1保存・Discord REST呼び出しをGoで実装しています。Workers用JavaScriptはビルド時に生成します。画像アップロード、ステッカー、アニメーション、Activitiesは扱いません。
