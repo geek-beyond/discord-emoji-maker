@@ -1,5 +1,7 @@
 version: 3
 
+exclude: [tools/lint]
+
 components:
   main: { in: . }
   bot: { in: internal/bot }
@@ -11,6 +13,7 @@ components:
   architecture: { in: tools/architecture }
 
 vendors:
+  disgo: { in: github.com/disgoorg/disgo/discord }
   workers: { in: [github.com/syumai/workers-go, github.com/syumai/workers-go/**] }
   image: { in: golang.org/x/image/** }
 
@@ -20,8 +23,12 @@ deps:
     canUse: [workers]
   bot:
     mayDependOn: [emoji]
+    canUse: [disgo]
   discord:
     mayDependOn: [emoji]
+    canUse: [disgo]
+  emoji:
+    canUse: [disgo]
   renderer:
     mayDependOn: [emoji]
     canUse: [image]

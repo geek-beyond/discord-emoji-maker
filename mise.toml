@@ -5,7 +5,7 @@ minimum_release_age = "7d"
 CGO_ENABLED = "0"
 
 [tools]
-go = "1.27.4"
+go = "1.27.5"
 node = "26.14.0"
 
 # GHSA-37g9-w4hg-h9qr: override Wrangler's transitive ws dependency.
@@ -49,7 +49,7 @@ if [ -n "$unformatted" ]; then
   echo "$unformatted"
   exit 1
 fi
-mise exec go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint@2.15.0 go:github.com/fe3dback/go-arch-lint@1.19.2 -- sh -eu -c '
+mise exec aqua:golangci/golangci-lint@2.15.0 aqua:fe3dback/go-arch-lint@1.19.2 -- sh -eu -c '
 GOOS=js GOARCH=wasm golangci-lint run ./...
 golangci-lint run ./...
 GOOS=js GOARCH=wasm go-arch-lint check
@@ -75,7 +75,7 @@ run = "go test -count=1 -timeout=90s ./..."
 [tasks.architecture]
 description = "wrangler.jsoncからCloudflare構成図を更新する"
 env = { GOOS = "", GOARCH = "" }
-run = "go generate ./..."
+run = "go generate ./tools/architecture"
 
 [tasks.audit]
 env = { GOOS = "js", GOARCH = "wasm" }

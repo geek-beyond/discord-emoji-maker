@@ -11,6 +11,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	discordtypes "github.com/disgoorg/disgo/discord"
 )
 
 type Component struct {
@@ -70,7 +72,8 @@ var Palette = []PaletteColor{{"白", "#ffffff", "⬜"}, {"黒", "#111111", "⬛"
 var emojiName = regexp.MustCompile(`^[A-Za-z0-9_]{2,32}$`)
 var hexColor = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
 
-const helpText = "**絵文字の作り方**\n" +
+const helpText = "`/emoji list` でサーバーの静止画絵文字を一覧表示できます。\n\n" +
+	"**絵文字の作り方**\n" +
 	"1. サーバー内で `/emoji new` を実行します。\n" +
 	"2. テキストと絵文字名を入力して送信します。\n" +
 	"3. プレビューで文字色・縁色を選び、**サーバーに登録**を押します。縁色は「縁なし」も選べます。\n" +
@@ -118,7 +121,7 @@ func Validate(s Session) error {
 	return nil
 }
 func reply(message string) Result {
-	return Result{Response: map[string]any{"type": 4, "data": map[string]any{"content": message, "flags": 64, "allowed_mentions": map[string]any{"parse": []string{}}}}}
+	return Result{Response: map[string]any{"type": int(discordtypes.InteractionResponseTypeCreateMessage), "data": map[string]any{"content": message, "flags": int(discordtypes.MessageFlagEphemeral), "allowed_mentions": map[string]any{"parse": []string{}}}}}
 }
 func inputs(components []Component) map[string]string {
 	values := map[string]string{}
@@ -138,14 +141,14 @@ func inputs(components []Component) map[string]string {
 	return values
 }
 func label(title, id, value string, style, max int, required bool) map[string]any {
-	return map[string]any{"type": 18, "label": title, "component": map[string]any{"type": 4, "custom_id": id, "style": style, "value": value, "required": required, "max_length": max}}
+	return map[string]any{"type": int(discordtypes.ComponentTypeLabel), "label": title, "component": map[string]any{"type": int(discordtypes.ComponentTypeTextInput), "custom_id": id, "style": style, "value": value, "required": required, "max_length": max}}
 }
 func Modal(s Session, id string) map[string]any {
 	fields := []map[string]any{
 		label("テキスト（30文字・最大3行）", "text", s.Text, 2, 32, true),
 		label("絵文字名（英数字・アンダースコア）", "name", s.Name, 1, 32, true),
 	}
-	return map[string]any{"type": 9, "data": map[string]any{"title": "絵文字を編集", "custom_id": id, "components": fields}}
+	return map[string]any{"type": int(discordtypes.InteractionResponseTypeModal), "data": map[string]any{"title": "絵文字を編集", "custom_id": id, "components": fields}}
 }
 
 func applyInputs(s *Session, components []Component) {
@@ -172,7 +175,7 @@ func View(s Session) map[string]any {
 		action, title string
 		style         int
 	}{{"edit", "編集", 2}, {"register", "サーバーに登録", 3}, {"cancel", "キャンセル", 4}} {
-		buttons = append(buttons, map[string]any{"type": 2, "style": b.style, "label": b.title, "custom_id": ID(b.action, s)})
+		buttons = append(buttons, map[string]any{"type": int(discordtypes.ComponentTypeButton), "style": b.style, "label": b.title, "custom_id": ID(b.action, s)})
 	}
 	rows := []map[string]any{}
 	for _, kind := range []string{"color", "outline"} {
@@ -189,9 +192,9 @@ func View(s Session) map[string]any {
 		for _, p := range Palette {
 			options = append(options, map[string]any{"label": p.Name, "value": p.Hex, "emoji": map[string]string{"name": p.Emoji}, "default": current == p.Hex})
 		}
-		rows = append(rows, map[string]any{"type": 1, "components": []map[string]any{{"type": 3, "custom_id": ID(kind, s), "placeholder": title + "を選択", "min_values": 1, "max_values": 1, "options": options}}})
+		rows = append(rows, map[string]any{"type": int(discordtypes.ComponentTypeActionRow), "components": []map[string]any{{"type": int(discordtypes.ComponentTypeStringSelectMenu), "custom_id": ID(kind, s), "placeholder": title + "を選択", "min_values": 1, "max_values": 1, "options": options}}})
 	}
-	rows = append(rows, map[string]any{"type": 1, "components": buttons})
+	rows = append(rows, map[string]any{"type": int(discordtypes.ComponentTypeActionRow), "components": buttons})
 	outline := s.Outline
 	if outline == "" {
 		outline = "なし"
@@ -199,14 +202,14 @@ func View(s Session) map[string]any {
 	return map[string]any{"content": fmt.Sprintf("`:%s:`　文字色 %s ／ 縁色 %s\n30分以内に登録してください。", s.Name, s.Color, outline), "embeds": []map[string]any{{"image": map[string]string{"url": "attachment://emoji.png"}}}, "components": rows, "allowed_mentions": map[string]any{"parse": []string{}}}
 }
 func Handle(i Interaction, current *Session, now int64) Result {
-	if i.Type == 1 {
-		return Result{Response: map[string]any{"type": 1}}
+	if i.Type == int(discordtypes.InteractionTypePing) {
+		return Result{Response: map[string]any{"type": int(discordtypes.InteractionResponseTypePong)}}
 	}
 	if i.GuildID == "" {
 		return reply("サーバー内で /emoji new を使ってください。")
 	}
-	if i.Type == 2 {
-		if i.Data.Name != "emoji" || len(i.Data.Options) != 1 || i.Data.Options[0].Type != 1 || (i.Data.Options[0].Name != "new" && i.Data.Options[0].Name != "help") {
+	if i.Type == int(discordtypes.InteractionTypeApplicationCommand) {
+		if i.Data.Name != "emoji" || len(i.Data.Options) != 1 || i.Data.Options[0].Type != int(discordtypes.ApplicationCommandOptionTypeSubCommand) || (i.Data.Options[0].Name != "new" && i.Data.Options[0].Name != "help") {
 			return reply("/emoji new で絵文字を作成し、/emoji help で使い方を確認できます。")
 		}
 		if i.Data.Options[0].Name == "help" {
@@ -216,16 +219,16 @@ func Handle(i Interaction, current *Session, now int64) Result {
 	if !CanCreate(i.Member.Permissions) {
 		return reply("絵文字の作成・管理権限が必要です。")
 	}
-	if i.Type == 2 {
+	if i.Type == int(discordtypes.InteractionTypeApplicationCommand) {
 		return Result{Response: Modal(Session{}, "create")}
 	}
-	if i.Type == 5 && i.Data.CustomID == "create" {
+	if i.Type == int(discordtypes.InteractionTypeModalSubmit) && i.Data.CustomID == "create" {
 		s := Session{ID: i.ID, GuildID: i.GuildID, OwnerID: i.Member.User.ID, State: "rendering", Expires: now + 1800, Color: "#111111", Outline: "#ffffff"}
 		applyInputs(&s, i.Data.Components)
 		if err := Validate(s); err != nil {
 			return reply(err.Error())
 		}
-		return Result{Response: map[string]any{"type": 5, "data": map[string]any{"flags": 64}}, Action: "render", Session: &s, ExpectedRevision: -1}
+		return Result{Response: map[string]any{"type": int(discordtypes.InteractionResponseTypeDeferredCreateMessage), "data": map[string]any{"flags": int(discordtypes.MessageFlagEphemeral)}}, Action: "render", Session: &s, ExpectedRevision: -1}
 	}
 	action, id, revision, err := ParseID(i.Data.CustomID)
 	if err != nil || current == nil || current.ID != id {
@@ -241,18 +244,18 @@ func Handle(i Interaction, current *Session, now int64) Result {
 	if s.Revision != revision || s.State != "ready" {
 		return reply("古い操作、または処理中の操作です。最新のプレビューを確認してください。")
 	}
-	if i.Type == 3 && action == "edit" {
+	if i.Type == int(discordtypes.InteractionTypeComponent) && action == "edit" {
 		return Result{Response: Modal(s, ID("edit-submit", s))}
 	}
 	switch {
-	case i.Type == 3 && action == "cancel":
+	case i.Type == int(discordtypes.InteractionTypeComponent) && action == "cancel":
 		s.State = "cancelled"
-	case i.Type == 3 && action == "register":
+	case i.Type == int(discordtypes.InteractionTypeComponent) && action == "register":
 		if !CanCreate(i.AppPermissions) {
 			return reply("Botに絵文字の作成権限がありません。")
 		}
 		s.State = "registering"
-	case i.Type == 3 && (action == "color" || action == "outline"):
+	case i.Type == int(discordtypes.InteractionTypeComponent) && (action == "color" || action == "outline"):
 		if len(i.Data.Values) != 1 {
 			return reply("色を1つ選んでください。")
 		}
@@ -273,7 +276,7 @@ func Handle(i Interaction, current *Session, now int64) Result {
 			}
 		}
 		s.State = "rendering"
-	case i.Type == 5 && action == "edit-submit":
+	case i.Type == int(discordtypes.InteractionTypeModalSubmit) && action == "edit-submit":
 		applyInputs(&s, i.Data.Components)
 		s.State = "rendering"
 	default:
@@ -284,7 +287,7 @@ func Handle(i Interaction, current *Session, now int64) Result {
 	}
 	s.Revision++
 	effect := map[string]string{"rendering": "render", "registering": "register", "cancelled": "cancel"}[s.State]
-	return Result{Response: map[string]any{"type": 6}, Action: effect, Session: &s, ExpectedRevision: revision}
+	return Result{Response: map[string]any{"type": int(discordtypes.InteractionResponseTypeDeferredUpdateMessage)}, Action: effect, Session: &s, ExpectedRevision: revision}
 }
 func DecodeInteraction(data string) (Interaction, error) {
 	var i Interaction

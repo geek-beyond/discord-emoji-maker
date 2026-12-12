@@ -8,6 +8,8 @@ import (
 	"log"
 	"net/url"
 	"reflect"
+
+	discordtypes "github.com/disgoorg/disgo/discord"
 )
 
 // Command includes only fields owned by this application's command definition.
@@ -30,9 +32,10 @@ type CommandOption struct {
 }
 
 func EmojiCommand() Command {
-	return Command{Type: 1, Name: "emoji", Description: "サーバー絵文字を作成します", IntegrationTypes: []int{0}, Contexts: []int{0}, Options: []CommandOption{
-		{Type: 1, Name: "new", Description: "テキストからサーバー絵文字を作成します"},
-		{Type: 1, Name: "help", Description: "絵文字Botの使い方を表示します"},
+	return Command{Type: int(discordtypes.ApplicationCommandTypeSlash), Name: "emoji", Description: "サーバー絵文字を作成・閲覧します", IntegrationTypes: []int{int(discordtypes.ApplicationIntegrationTypeGuildInstall)}, Contexts: []int{int(discordtypes.InteractionContextTypeGuild)}, Options: []CommandOption{
+		{Type: int(discordtypes.ApplicationCommandOptionTypeSubCommand), Name: "new", Description: "テキストからサーバー絵文字を作成します"},
+		{Type: int(discordtypes.ApplicationCommandOptionTypeSubCommand), Name: "list", Description: "サーバーの静止画絵文字を一覧表示します"},
+		{Type: int(discordtypes.ApplicationCommandOptionTypeSubCommand), Name: "help", Description: "絵文字Botの使い方を表示します"},
 	}}
 }
 
@@ -42,7 +45,7 @@ func (d Client) SyncCommands(ctx context.Context, applicationID string) error {
 		return errors.New("command sync credentials unavailable")
 	}
 	path := "/applications/" + url.PathEscape(applicationID) + "/commands"
-	data, err := d.request(ctx, "GET", path, "application/json", "Bot "+d.BotToken, nil)
+	data, err := d.callAPI(ctx, "GET", path, "application/json", "Bot "+d.BotToken, nil)
 	if err != nil {
 		return err
 	}
@@ -66,7 +69,7 @@ func (d Client) SyncCommands(ctx context.Context, applicationID string) error {
 	if err != nil {
 		return err
 	}
-	_, err = d.request(ctx, "POST", path, "application/json", "Bot "+d.BotToken, bytes.NewReader(body))
+	_, err = d.callAPI(ctx, "POST", path, "application/json", "Bot "+d.BotToken, bytes.NewReader(body))
 	if err == nil {
 		log.Print("command synchronization completed: definition updated")
 	}

@@ -91,3 +91,30 @@ func TestEditMultipart(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestListGuildEmojis(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/guilds/guild" || r.Header.Get("Authorization") != "Bot test-token" {
+			t.Errorf("unexpected guild lookup: %s %s", r.Method, r.URL.Path)
+		}
+		_, _ = io.WriteString(w, `{
+			"roles": [{"id": "subscription", "tags": {"subscription_listing_id": "123"}}],
+			"emojis": [
+				{"id": "1", "name": "regular", "available": false},
+				{"id": "2", "name": "managed", "managed": true},
+				{"id": "3", "name": "premium", "roles": ["subscription"]},
+				{"id": "4", "name": "animated", "animated": true}
+			]
+		}`)
+	}))
+	defer server.Close()
+	d := Client{Client: server.Client(), BaseURL: server.URL, BotToken: "test-token"}
+	guild, err := d.ListGuildEmojis(t.Context(), "guild")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(guild.Emojis) != 4 || guild.Emojis[0].SeparateSlots ||
+		!guild.Emojis[1].SeparateSlots || !guild.Emojis[2].SeparateSlots || !guild.Emojis[3].Animated {
+		t.Fatalf("unexpected inventory: %+v", guild)
+	}
+}
