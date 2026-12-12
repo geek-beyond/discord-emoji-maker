@@ -12,8 +12,7 @@ import (
 )
 
 type GuildEmojiInventory struct {
-	HasMoreEmoji bool
-	Emojis       []GuildEmoji
+	Emojis []GuildEmoji
 }
 
 type GuildEmoji struct {
@@ -55,10 +54,7 @@ func BuildEmojiListView(guild GuildEmojiInventory, page int, ownerID string) map
 		return cmp.Or(cmp.Compare(len(a.ID), len(b.ID)), strings.Compare(a.ID, b.ID))
 	})
 
-	limit := 50
-	if guild.HasMoreEmoji {
-		limit = 200
-	}
+	const limit = 50
 	header := fmt.Sprintf("**静止画絵文字**\n登録数 %d ／ 通常枠の上限 %d ／ 残り %d", len(items), limit, max(0, limit-used))
 	if used != len(items) {
 		header += fmt.Sprintf("（通常枠 %d、別枠 %d）", used, len(items)-used)

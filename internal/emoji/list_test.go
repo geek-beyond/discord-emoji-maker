@@ -37,14 +37,6 @@ func TestEmojiListPageLimit(t *testing.T) {
 	}
 }
 
-func TestBuildEmojiListViewWithMoreEmoji(t *testing.T) {
-	message := BuildEmojiListView(GuildEmojiInventory{HasMoreEmoji: true}, 0, "")
-	text := message["components"].([]map[string]any)[0]["content"].(string)
-	if !strings.Contains(text, "通常枠の上限 200 ／ 残り 200") {
-		t.Fatalf("unexpected list: %s", text)
-	}
-}
-
 func TestBuildEmojiListView(t *testing.T) {
 	items := []GuildEmoji{
 		{Emoji: Emoji{ID: "999999999999999996", Name: "premium"}, SeparateSlots: true},

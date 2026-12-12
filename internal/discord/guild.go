@@ -11,8 +11,7 @@ import (
 )
 
 type guildEmojiResponse struct {
-	Features []string
-	Emojis   []struct {
+	Emojis []struct {
 		emoji.Emoji
 		Animated bool
 		Managed  bool
@@ -41,7 +40,7 @@ func (d Client) ListGuildEmojis(ctx context.Context, guildID string) (emoji.Guil
 			subscriptionRoles[role.ID] = true
 		}
 	}
-	result := emoji.GuildEmojiInventory{HasMoreEmoji: slices.Contains(guild.Features, "MORE_EMOJI")}
+	result := emoji.GuildEmojiInventory{}
 	for _, item := range guild.Emojis {
 		if item.ID == "" || item.Name == "" {
 			return emoji.GuildEmojiInventory{}, &emoji.DiscordError{Uncertain: true}
