@@ -1,5 +1,7 @@
 package bot
 
+//go:generate go tool mimic gen -o mock_test.go -pkg bot . Store DiscordAPI
+
 import (
 	"context"
 	"encoding/json"
@@ -28,7 +30,7 @@ type Store interface {
 
 // DiscordAPI supplies the external operations used by the application.
 type DiscordAPI interface {
-	FetchGuildEmojiInventory(context.Context, string) (emoji.GuildEmojiInventory, error)
+	ListGuildEmojis(context.Context, string) (emoji.GuildEmojiInventory, error)
 	SendEphemeralFollowup(context.Context, emoji.Interaction, string) error
 	Create(context.Context, emoji.Session, string) (emoji.Emoji, error)
 	Edit(context.Context, emoji.Interaction, map[string]any, []byte) error

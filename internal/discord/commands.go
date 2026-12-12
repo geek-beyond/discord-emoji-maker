@@ -45,7 +45,7 @@ func (d Client) SyncCommands(ctx context.Context, applicationID string) error {
 		return errors.New("command sync credentials unavailable")
 	}
 	path := "/applications/" + url.PathEscape(applicationID) + "/commands"
-	data, err := d.request(ctx, "GET", path, "application/json", "Bot "+d.BotToken, nil)
+	data, err := d.callAPI(ctx, "GET", path, "application/json", "Bot "+d.BotToken, nil)
 	if err != nil {
 		return err
 	}
@@ -69,7 +69,7 @@ func (d Client) SyncCommands(ctx context.Context, applicationID string) error {
 	if err != nil {
 		return err
 	}
-	_, err = d.request(ctx, "POST", path, "application/json", "Bot "+d.BotToken, bytes.NewReader(body))
+	_, err = d.callAPI(ctx, "POST", path, "application/json", "Bot "+d.BotToken, bytes.NewReader(body))
 	if err == nil {
 		log.Print("command synchronization completed: definition updated")
 	}

@@ -112,16 +112,16 @@ var _ DiscordAPI = (*DiscordAPIMock)(nil)
 
 // DiscordAPIMock is a mock of bot.DiscordAPI.
 type DiscordAPIMock struct {
-	CreateFunc                   func(contextMoqParam context.Context, session emoji.Session, s string) (emoji.Emoji, error)
-	EditFunc                     func(contextMoqParam context.Context, interaction emoji.Interaction, stringToV map[string]any, bytes []byte) error
-	FetchGuildEmojiInventoryFunc func(contextMoqParam context.Context, s string) (emoji.GuildEmojiInventory, error)
-	SendEphemeralFollowupFunc    func(contextMoqParam context.Context, interaction emoji.Interaction, s string) error
+	CreateFunc                func(contextMoqParam context.Context, session emoji.Session, s string) (emoji.Emoji, error)
+	EditFunc                  func(contextMoqParam context.Context, interaction emoji.Interaction, stringToV map[string]any, bytes []byte) error
+	ListGuildEmojisFunc       func(contextMoqParam context.Context, s string) (emoji.GuildEmojiInventory, error)
+	SendEphemeralFollowupFunc func(contextMoqParam context.Context, interaction emoji.Interaction, s string) error
 
-	mu                            sync.Mutex
-	callsCreate                   []DiscordAPIMockCreateCall
-	callsEdit                     []DiscordAPIMockEditCall
-	callsFetchGuildEmojiInventory []DiscordAPIMockFetchGuildEmojiInventoryCall
-	callsSendEphemeralFollowup    []DiscordAPIMockSendEphemeralFollowupCall
+	mu                         sync.Mutex
+	callsCreate                []DiscordAPIMockCreateCall
+	callsEdit                  []DiscordAPIMockEditCall
+	callsListGuildEmojis       []DiscordAPIMockListGuildEmojisCall
+	callsSendEphemeralFollowup []DiscordAPIMockSendEphemeralFollowupCall
 }
 
 // DiscordAPIMockCreateCall is one call of DiscordAPI.Create.
@@ -179,27 +179,27 @@ func (mock *DiscordAPIMock) EditCalls() []DiscordAPIMockEditCall {
 	return calls
 }
 
-// DiscordAPIMockFetchGuildEmojiInventoryCall is one call of DiscordAPI.FetchGuildEmojiInventory.
-type DiscordAPIMockFetchGuildEmojiInventoryCall = struct {
+// DiscordAPIMockListGuildEmojisCall is one call of DiscordAPI.ListGuildEmojis.
+type DiscordAPIMockListGuildEmojisCall = struct {
 	ContextMoqParam context.Context
 	S               string
 }
 
-func (mock *DiscordAPIMock) FetchGuildEmojiInventory(contextMoqParam context.Context, s string) (emoji.GuildEmojiInventory, error) {
-	if mock.FetchGuildEmojiInventoryFunc == nil {
-		panic("mimic: DiscordAPIMock.FetchGuildEmojiInventory called, but FetchGuildEmojiInventoryFunc is nil")
+func (mock *DiscordAPIMock) ListGuildEmojis(contextMoqParam context.Context, s string) (emoji.GuildEmojiInventory, error) {
+	if mock.ListGuildEmojisFunc == nil {
+		panic("mimic: DiscordAPIMock.ListGuildEmojis called, but ListGuildEmojisFunc is nil")
 	}
-	callInfo := DiscordAPIMockFetchGuildEmojiInventoryCall{ContextMoqParam: contextMoqParam, S: s}
+	callInfo := DiscordAPIMockListGuildEmojisCall{ContextMoqParam: contextMoqParam, S: s}
 	mock.mu.Lock()
-	mock.callsFetchGuildEmojiInventory = append(mock.callsFetchGuildEmojiInventory, callInfo)
+	mock.callsListGuildEmojis = append(mock.callsListGuildEmojis, callInfo)
 	mock.mu.Unlock()
-	return mock.FetchGuildEmojiInventoryFunc(contextMoqParam, s)
+	return mock.ListGuildEmojisFunc(contextMoqParam, s)
 }
 
-// FetchGuildEmojiInventoryCalls returns the calls made to FetchGuildEmojiInventory so far.
-func (mock *DiscordAPIMock) FetchGuildEmojiInventoryCalls() []DiscordAPIMockFetchGuildEmojiInventoryCall {
+// ListGuildEmojisCalls returns the calls made to ListGuildEmojis so far.
+func (mock *DiscordAPIMock) ListGuildEmojisCalls() []DiscordAPIMockListGuildEmojisCall {
 	mock.mu.Lock()
-	calls := append([]DiscordAPIMockFetchGuildEmojiInventoryCall(nil), mock.callsFetchGuildEmojiInventory...)
+	calls := append([]DiscordAPIMockListGuildEmojisCall(nil), mock.callsListGuildEmojis...)
 	mock.mu.Unlock()
 
 	return calls

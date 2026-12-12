@@ -49,6 +49,7 @@ if [ -n "$unformatted" ]; then
   echo "$unformatted"
   exit 1
 fi
+go run ./tools/lint main.go internal tools
 mise exec go:github.com/golangci/golangci-lint/v2/cmd/golangci-lint@2.15.0 go:github.com/fe3dback/go-arch-lint@1.19.2 -- sh -eu -c '
 GOOS=js GOARCH=wasm golangci-lint run ./...
 golangci-lint run ./...
@@ -72,15 +73,10 @@ description = "Go単体テストとWorker結合テストを実行する（事前
 env = { GOOS = "", GOARCH = "" }
 run = "go test -count=1 -timeout=90s ./..."
 
-[tasks."mocks:generate"]
-description = "mimicでBotの単体テスト用モックを生成する"
-tools = { "go:github.com/sivchari/mimic/cmd/mimic" = "0.1.1" }
-run = "mimic gen -o internal/bot/mock_test.go -pkg bot ./internal/bot Store DiscordAPI"
-
 [tasks.architecture]
 description = "wrangler.jsoncからCloudflare構成図を更新する"
 env = { GOOS = "", GOARCH = "" }
-run = "go generate ./..."
+run = "go generate ./tools/architecture"
 
 [tasks.audit]
 env = { GOOS = "js", GOARCH = "wasm" }

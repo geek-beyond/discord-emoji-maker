@@ -9,6 +9,7 @@ components:
   session: { in: internal/session }
   preview: { in: tools/ui-preview }
   architecture: { in: tools/architecture }
+  lint: { in: tools/lint }
 
 vendors:
   disgo: { in: github.com/disgoorg/disgo/discord }

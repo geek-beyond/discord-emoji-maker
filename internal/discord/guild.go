@@ -10,8 +10,8 @@ import (
 	"github.com/geek-beyond/discord-emoji-maker/internal/emoji"
 )
 
-func (d Client) FetchGuildEmojiInventory(ctx context.Context, guildID string) (emoji.GuildEmojiInventory, error) {
-	data, err := d.request(ctx, http.MethodGet, "/guilds/"+url.PathEscape(guildID), "application/json", "Bot "+d.BotToken, nil)
+func (d Client) ListGuildEmojis(ctx context.Context, guildID string) (emoji.GuildEmojiInventory, error) {
+	data, err := d.callAPI(ctx, http.MethodGet, "/guilds/"+url.PathEscape(guildID), "application/json", "Bot "+d.BotToken, nil)
 	if err != nil {
 		return emoji.GuildEmojiInventory{}, err
 	}

@@ -16,7 +16,7 @@ func (h *Handler) handleEmojiList(w http.ResponseWriter, ctx context.Context, i 
 		respond(w, map[string]any{"type": int(discordtypes.InteractionResponseTypeDeferredUpdateMessage)})
 	}
 	h.startBackground(ctx, i, "list", func(ctx context.Context) error {
-		guild, err := h.Discord.FetchGuildEmojiInventory(ctx, i.GuildID)
+		guild, err := h.Discord.ListGuildEmojis(ctx, i.GuildID)
 		if err != nil {
 			if i.Type == int(discordtypes.InteractionTypeComponent) {
 				return errors.Join(err, h.Discord.SendEphemeralFollowup(ctx, i, "ページを取得できませんでした。もう一度お試しください。"))

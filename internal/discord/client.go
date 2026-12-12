@@ -20,7 +20,7 @@ type Client struct {
 	BaseURL, BotToken string
 }
 
-func (d Client) request(ctx context.Context, method, path, contentType, auth string, body io.Reader) ([]byte, error) {
+func (d Client) callAPI(ctx context.Context, method, path, contentType, auth string, body io.Reader) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, method, d.BaseURL+path, body)
 	if err != nil {
 		return nil, &emoji.DiscordError{Uncertain: true}
@@ -50,7 +50,7 @@ func (d Client) request(ctx context.Context, method, path, contentType, auth str
 
 func (d Client) Create(ctx context.Context, session emoji.Session, png string) (emoji.Emoji, error) {
 	body, _ := json.Marshal(map[string]string{"name": session.Name, "image": "data:image/png;base64," + png})
-	data, err := d.request(ctx, "POST", "/guilds/"+url.PathEscape(session.GuildID)+"/emojis", "application/json", "Bot "+d.BotToken, bytes.NewReader(body))
+	data, err := d.callAPI(ctx, "POST", "/guilds/"+url.PathEscape(session.GuildID)+"/emojis", "application/json", "Bot "+d.BotToken, bytes.NewReader(body))
 	if err != nil {
 		return emoji.Emoji{}, err
 	}
@@ -68,7 +68,7 @@ func (d Client) Edit(ctx context.Context, i emoji.Interaction, data map[string]a
 	if err != nil {
 		return err
 	}
-	_, err = d.request(ctx, "PATCH", "/webhooks/"+url.PathEscape(i.ApplicationID)+"/"+url.PathEscape(i.Token)+"/messages/@original", contentType, "", body)
+	_, err = d.callAPI(ctx, "PATCH", "/webhooks/"+url.PathEscape(i.ApplicationID)+"/"+url.PathEscape(i.Token)+"/messages/@original", contentType, "", body)
 	return err
 }
 
@@ -82,7 +82,7 @@ func (d Client) SendEphemeralFollowup(ctx context.Context, i emoji.Interaction, 
 	if err != nil {
 		return err
 	}
-	_, err = d.request(ctx, http.MethodPost, "/webhooks/"+url.PathEscape(i.ApplicationID)+"/"+url.PathEscape(i.Token), contentType, "", body)
+	_, err = d.callAPI(ctx, http.MethodPost, "/webhooks/"+url.PathEscape(i.ApplicationID)+"/"+url.PathEscape(i.Token), contentType, "", body)
 	return err
 }
 
