@@ -3,7 +3,7 @@ module github.com/geek-beyond/discord-emoji-maker
 go 1.27.5
 
 require (
-	github.com/disgoorg/disgo v0.20.0
+	github.com/disgoorg/disgo v0.21.0
 	github.com/quasilyte/go-ruleguard/dsl v0.3.23
 	github.com/syumai/workers-go v0.36.0
 	golang.org/x/image v0.49.0
